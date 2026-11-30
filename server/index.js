@@ -10,7 +10,11 @@ const { PORT = 3001, CLIENT_ORIGIN, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SE
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
 
 const app = express();
-app.use(cors({ origin: CLIENT_ORIGIN }));
+const ORIGINS = (process.env.CLIENT_ORIGINS || '[localhost](http://localhost:5173)')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+app.use(cors({ origin: ORIGINS }));
 app.use(express.json({ limit: '25mb' }));
 
 const h = (fn) => (req, res, next) => fn(req, res).catch(next);
