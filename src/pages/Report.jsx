@@ -98,6 +98,7 @@ function ReportForm({ user, tab, setTab, onPublished }) {
     if (!form.location.trim()) er.location = 'Enter the location, or pin it on the map.';
     if (form.summary.trim().length < 10) er.summary = 'Write a short summary (at least 10 characters).';
     if (!pinned) er.pin = 'Pin the exact spot on the map first.';
+    if (!photo) er.photo = 'Photo is required. Please add a photo of the hazard.';
     setErrors(er);
     if (Object.keys(er).length) return;
     setSending(true);

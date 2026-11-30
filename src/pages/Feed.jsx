@@ -30,13 +30,14 @@ export default function Feed() {
     [reports],
   );
   const latest = items.slice(0, LATEST_COUNT);
+  const [selectedId, setSelectedId] = useState(null);
+  const [filter, setFilter] = useState('All');
   const shown = useMemo(() => {
   if (filter === 'Disaster') return latest.filter((i) => i.group === 'disaster');
   if (filter === 'Risk') return latest.filter((i) => i.group === 'risk');
   return latest;
 }, [filter, latest]);
-  const [selectedId, setSelectedId] = useState(null);
-  const [filter, setFilter] = useState('All');
+  
 
   useEffect(() => {
     document.title = 'Feed – GCare';
