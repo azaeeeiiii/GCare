@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
+import { handleChat } from './chat.js';
 import { createClient } from '@supabase/supabase-js';
 
 const { PORT = 3001, CLIENT_ORIGIN, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY } = process.env;
@@ -492,23 +493,13 @@ app.delete('/api/signups/:id', requireUser, h(async (req, res) => {
   res.json({ ok: true });
 }));
 
-app.post('/api/chat', requireUser, h(async (req, res) => {
-  const messages = (Array.isArray(req.body?.messages) ? req.body.messages : [])
-    .slice(-20)
-    .map((m) => ({ role: m.role, text: str(m.text, 500) }));
-
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${req.token}`,
-      apikey: SUPABASE_ANON_KEY,
-    },
-    body: JSON.stringify({ messages }),
-  });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) return res.status(502).json({ error: 'Chat service failed.' });
-  res.json({ reply: data.reply });
+ app.post('/api/chat', requireUser, h(async (req, res) => {
+  try {
+    res.json(await handleChat(admin, req));
+  } catch (err) {
+    console.error('CHAT ERROR:', err.message);
+    res.status(502).json({ error: 'Chat service failed.', detail: err.message });
+  }
 }));
 
 app.get('/api/admin/contact', requireAdmin, h(async (req, res) => {

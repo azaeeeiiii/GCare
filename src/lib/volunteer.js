@@ -17,8 +17,8 @@ const notify = () => listeners.forEach((l) => l());
 
 export async function refresh() {
   const [evRes, suRes] = await Promise.all([
-    api('/api/events').catch(() => null),
-    api('/api/signups').catch(() => null), 
+    api('/events').catch(() => null),
+    api('/signups').catch(() => null),
   ]);
 
   if (evRes) {
@@ -71,7 +71,7 @@ export function formatEventDate(iso) {
 
 export async function signUp(eventId) {
   try {
-    await api('/api/signups', { method: 'POST', body: JSON.stringify({ eventId }) });
+    await api('/signups', { method: 'POST', body: JSON.stringify({ eventId }) });
   } catch (err) {
     console.error('signup failed:', err.message);
   }
@@ -80,7 +80,7 @@ export async function signUp(eventId) {
 
 export async function cancelSignup(id) {
   try {
-    await api(`/api/signups/${id}`, { method: 'DELETE' });
+    await api(`/signups/${id}`, { method: 'DELETE' });
   } catch (err) {
     console.error('cancel failed:', err.message);
   }
@@ -89,7 +89,7 @@ export async function cancelSignup(id) {
 
 export async function setSignupStatus(id, status) {
   try {
-    await api(`/api/admin/signups/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    await api(`/admin/signups/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
   } catch (err) {
     console.error('update failed:', err.message);
   }
@@ -98,7 +98,7 @@ export async function setSignupStatus(id, status) {
 
 export async function fetchEventRows() {
   try {
-    const { events } = await api('/api/events');
+    const { events } = await api('/events');
     return events;
   } catch {
     return [];
@@ -107,7 +107,7 @@ export async function fetchEventRows() {
 
 export async function createEvent(payload) {
   try {
-    await api('/api/admin/events', { method: 'POST', body: JSON.stringify(payload) });
+    await api('/admin/events', { method: 'POST', body: JSON.stringify(payload) });
     return { error: null };
   } catch (err) {
     return { error: err };
@@ -116,7 +116,7 @@ export async function createEvent(payload) {
 
 export async function removeEvent(id) {
   try {
-    await api(`/api/admin/events/${id}`, { method: 'DELETE' });
+    await api(`/admin/events/${id}`, { method: 'DELETE' });
     return { error: null };
   } catch (err) {
     return { error: err };

@@ -6,9 +6,11 @@ import { useLocation } from 'react-router-dom';
 import { useUser } from '../lib/auth';
 import { api } from '../lib/api';
 import { findHotlines, telHref } from '../lib/hotlines';
+import { isEmergency, buildEmergencyHotlines } from '../lib/emergency';
+import { GUIDES, GOBAG, findGuide, PHASE_LABEL } from '../lib/guides';
 
 const WELCOME = { role: 'bot', text: "Hi! I'm the GCare Assistant. Ask me about reports, alerts, and volunteer events." };
-const SUGGEST = ['Who do I call in an emergency?', 'Are there any alerts right now?', 'Which volunteer events are open?', 'How do I report a hazard?'];
+const SUGGEST = ['Who do I call in an emergency?', 'Are there any alerts right now?', 'What to do during a flood?', 'Go-bag checklist', 'What is the status of my report?'];
 const SIZE = 54;
 const KEY = 'gcare-chat-pos-v2';
 
@@ -21,6 +23,41 @@ function loadPos() {
     if (s && typeof s.x === 'number' && typeof s.y === 'number') return s;
   } catch (_) {}
   return defaultPos();
+}
+
+function Guide({ data }) {
+  const L = data.lang;
+  if (data.kind === 'gobag') {
+    return (
+      <div className="cw__guide">
+        <p className="cw__hot-title">{GOBAG.title[L]}</p>
+        {Object.entries(GOBAG[L]).map(([label, items]) => (
+          <div key={label}>
+            <p className="cw__hot-label">{label}</p>
+            <ul>{items.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const g = GUIDES[data.hazard];
+  const phases = data.phase ? [data.phase] : ['before', 'during', 'after'];
+  return (
+    <div className="cw__guide">
+      <p className="cw__hot-title">{g.title[L]}</p>
+      {phases.map((p) => (
+        <div key={p}>
+          <p className="cw__hot-label">{PHASE_LABEL[L][p]}</p>
+          <ul>{g[L][p].map((t) => <li key={t}>{t}</li>)}</ul>
+        </div>
+      ))}
+      <p className="cw__hot-foot">
+        {L === 'tl'
+          ? 'Sundin pa rin ang utos ng CDRRMO, PAGASA at PHIVOLCS.'
+          : 'Always follow orders from CDRRMO, PAGASA and PHIVOLCS.'}
+      </p>
+    </div>
+  );
 }
 
 function HotlineList({ data }) {
@@ -108,20 +145,36 @@ export default function ChatWidget() {
     const next = [...msgs, { role: 'user', text: q }];
     setMsgs(next);
     setInput('');
+
+    // 1) Emergency: always first, works offline, never waits for the AI.
+    if (isEmergency(q)) {
+      setMsgs([...next, { role: 'bot', emergency: true, hotlines: buildEmergencyHotlines(q) }]);
+      return;
+    }
+    // 2) Vetted hazard guides / go-bag (fixed text, works offline).
+    const guide = findGuide(q);
+    if (guide) {
+      setMsgs([...next, { role: 'bot', guide }]);
+      return;
+    }
+    // 3) Hotlines
     const hot = findHotlines(q);
     if (hot) {
       setMsgs([...next, { role: 'bot', hotlines: hot }]);
       return;
     }
+    // 4) AI (live data + guardrails on the server)
     setBusy(true);
-    let reply = 'Connection problem. Please try again later.';
+    let reply = navigator.onLine
+      ? 'Connection problem. Please try again later.'
+      : "You're offline. I can still show hotlines and safety guides: try 'who do I call' or 'what to do during a flood'.";
     try {
       const data = await api('/chat', {
         method: 'POST',
         body: JSON.stringify({ messages: next.slice(1).filter((m) => m.text) }),
       });
       if (data?.reply) reply = data.reply;
-    } catch (_) {}
+    } catch (err) { reply = err.message;}
     setMsgs([...next, { role: 'bot', text: reply }]);
     setBusy(false);
   }
@@ -155,7 +208,10 @@ export default function ChatWidget() {
           <div className="cw__list">
             {msgs.map((m, i) => (
               <div key={i} className={`cw__msg cw__msg--${m.role}`}>
-                {m.hotlines ? <HotlineList data={m.hotlines} /> : m.text}
+                {m.emergency && (
+                  <a className="cw__911" href="tel:911">🚨 EMERGENCY? CALL 911 NOW</a>
+                )}
+                {m.guide ? <Guide data={m.guide} /> : m.hotlines ? <HotlineList data={m.hotlines} /> : m.text}
               </div>
             ))}
             {msgs.length === 1 && (

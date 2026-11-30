@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from './supabase';
+import { api } from './http';
 
 export const GROUPS = {
   disaster: { label: 'Disaster' },
@@ -28,27 +29,6 @@ export const STATUS = {
 
 export const categoryOf = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
 export const groupOf = (id) => categoryOf(id).group;
-
-async function api(path, options = {}) {
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
-  const res = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-    body = null;
-  }
-  if (!res.ok) throw new Error(body?.error || `Request failed (${res.status}).`);
-  return body;
-}
 
 export function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -107,7 +87,7 @@ export async function refreshReports() {
     return;
   }
   try {
-    const { reports, uid } = await api('/api/reports');
+    const { reports, uid } = await api('/reports');
     emit({ reports: reports.map((r) => fromRow(r, uid)), loading: false, error: '' });
   } catch {
     emit({ loading: false, error: 'Could not load reports. Please try again.' });
@@ -140,7 +120,7 @@ export function useReports() {
 
 /* ---------- Actions ---------- */
 export async function addReport({ title, category, location, summary, lat, lng, photo }) {
-  const { id } = await api('/api/reports', {
+  const { id } = await api('/reports', {
     method: 'POST',
     body: JSON.stringify({ title, category, location, summary, lat, lng, photo: photo || '' }),
   });
@@ -150,7 +130,7 @@ export async function addReport({ title, category, location, summary, lat, lng, 
 
 export async function setReportStatus(id, status) {
   try {
-    await api(`/api/admin/reports/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    await api(`/admin/reports/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
   } catch (err) {
     console.error('Could not update report:', err.message);
   }
@@ -159,7 +139,7 @@ export async function setReportStatus(id, status) {
 
 export async function deleteReport(id) {
   try {
-    await api(`/api/admin/reports/${id}`, { method: 'DELETE' });
+    await api(`/admin/reports/${id}`, { method: 'DELETE' });
   } catch (err) {
     console.error('Could not delete report:', err.message);
   }
@@ -168,7 +148,7 @@ export async function deleteReport(id) {
 
 export async function listVolunteers() {
   try {
-    const { rows } = await api('/api/admin/volunteers');
+    const { rows } = await api('/admin/volunteers');
     return { rows };
   } catch (err) {
     return { rows: [], error: err.message };
@@ -177,7 +157,7 @@ export async function listVolunteers() {
 
 export async function assignReport(id, volunteerId) {
   try {
-    await api(`/api/admin/reports/${id}/assign`, { method: 'POST', body: JSON.stringify({ volunteerId }) });
+    await api(`/admin/reports/${id}/assign`, { method: 'POST', body: JSON.stringify({ volunteerId }) });
     await refreshReports();
     return { ok: true };
   } catch (err) {
@@ -187,7 +167,7 @@ export async function assignReport(id, volunteerId) {
 
 export async function reviewProof(id, decision, reason = '') {
   try {
-    await api(`/api/admin/reports/${id}/proof`, { method: 'POST', body: JSON.stringify({ decision, reason }) });
+    await api(`/admin/reports/${id}/proof`, { method: 'POST', body: JSON.stringify({ decision, reason }) });
     await refreshReports();
     return { ok: true };
   } catch (err) {
@@ -197,7 +177,7 @@ export async function reviewProof(id, decision, reason = '') {
 
 export async function claimReport(id) {
   try {
-    await api(`/api/assignments/${id}/claim`, { method: 'POST' });
+    await api(`/assignments/${id}/claim`, { method: 'POST' });
     await refreshReports();
     return { ok: true };
   } catch (err) {
@@ -208,7 +188,7 @@ export async function claimReport(id) {
 
 export async function submitProof(id, photo, note = '') {
   try {
-    await api(`/api/assignments/${id}/proof`, { method: 'POST', body: JSON.stringify({ photo, note }) });
+    await api(`/assignments/${id}/proof`, { method: 'POST', body: JSON.stringify({ photo, note }) });
     await refreshReports();
     return { ok: true };
   } catch (err) {
@@ -229,7 +209,7 @@ export const DELETE_REASONS = [
 export async function deleteOwnReport(id, reason, details = '') {
   const current = state.reports.find((r) => r.id === id);
   if (!current || !current.mine) throw new Error('You can only delete your own reports.');
-  await api(`/api/reports/${id}`, { method: 'DELETE', body: JSON.stringify({ reason, details }) });
+  await api(`/reports/${id}`, { method: 'DELETE', body: JSON.stringify({ reason, details }) });
   await refreshReports();
 }
 

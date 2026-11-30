@@ -9,3 +9,6 @@
 .cw__hot-nums a:hover { text-decoration: underline; }
 .cw__hot-item small { font-size: 12px; color: #4f5766; }
 .cw__hot-foot { margin-top: 8px; font-size: 12px; color: #4f5766; }
+.cw__911 { display: block; background: #a00000; color: #fff; font-weight: 700; text-align: center; padding: 10px; border-radius: 8px; margin-bottom: 8px; text-decoration: none; }
+.cw__guide ul { margin: 4px 0 8px; padding-left: 18px; }
+.cw__guide li { margin-bottom: 3px; }
