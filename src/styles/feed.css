@@ -503,3 +503,35 @@
   background-color: var(--navy);
   color: #fff;
 }
+
+.site-header__user--btn {
+  background: none;
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.site-header__user--btn:hover {
+  background-color: rgb(27 36 55 / 0.08);
+}
+
+.site-header__backtofeed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: inherit;
+}
+
+.site-header__backtofeed .arrow-left {
+  width: 18px;
+  height: 18px;
+}

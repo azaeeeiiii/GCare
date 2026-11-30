@@ -330,30 +330,28 @@ export function FeedHeader({ user }) {
             <img src="/images/bell_icon_circle.png" alt="" />
             {unreadCount > 0 && <span className="profile-notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
-          <span className="site-header__user">{user.name}</span>
+
+          {user?.isAdmin && inAdmin && (
+            <button
+              type="button"
+              className="site-header__backtofeed"
+              onClick={() => navigate('/feed')}
+              aria-label="Back to Feed"
+            >
+              <ArrowLeft />
+              <span>Feed</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="site-header__user site-header__user--btn"
+            onClick={() => navigate(user?.isAdmin ? '/admin' : '/profile')}
+            title={user?.isAdmin ? 'Open admin' : 'Open profile'}
+          >
+            {user?.name || 'Account'}
+          </button>
         </div>
-
-        {user?.isAdmin && (inAdmin ? (
-          <Link to="/feed" className={btn('outlineDark', 'site-header__btn')}>
-            Feed
-          </Link>
-        ) : (
-          <Link to="/admin" className={btn('navy', 'site-header__btn')}>
-            Admin
-          </Link>
-        ))}
-
-        <button
-          type="button"
-          className={btn('outlineDark', 'site-header__btn')}
-          onClick={() => {
-            if (!window.confirm('Log out of GCare?')) return;
-            logOut();
-            navigate('/');
-          }}
-        >
-          Log out
-        </button>
       </div>
       <dialog
         ref={ref}
