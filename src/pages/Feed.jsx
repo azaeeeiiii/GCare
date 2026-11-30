@@ -58,11 +58,6 @@ export default function Feed() {
             )}
           </header>
 
-          <Link to="/news" className="feed-announce">
-            <span><strong>Announcements &amp; Alerts</strong> from the GCare team</span>
-            <ArrowRight className="arrow-right-small" />
-          </Link>
-
           <div className="feed-news__list" tabIndex={0} aria-label="Latest reports from residents">
             {loading && <p className="feed-news__empty">Loading reports…</p>}
             {!loading && error && <p className="feed-news__empty">{error}</p>}

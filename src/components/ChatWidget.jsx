@@ -202,7 +202,6 @@ export default function ChatWidget() {
               <h2 className="cw__title">GCare Assistant</h2>
               <p className="cw__sub">Ask about reports, alerts, and volunteering</p>
             </div>
-            <button type="button" className="cw__close" onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(false)} aria-label="Close chat">✕</button>
           </header>
 
           <div className="cw__list">
