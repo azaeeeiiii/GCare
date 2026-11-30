@@ -482,3 +482,24 @@
   font-size: 12px;
   color: var(--muted);
 }
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.feed-filters__btn {
+  border-radius: 999px;
+  border: 2px solid var(--navy);
+  padding: 6px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  background: #fff;
+}
+
+.feed-filters__btn--on {
+  background-color: var(--navy);
+  color: #fff;
+}

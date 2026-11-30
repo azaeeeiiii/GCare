@@ -30,7 +30,13 @@ export default function Feed() {
     [reports],
   );
   const latest = items.slice(0, LATEST_COUNT);
+  const shown = useMemo(() => {
+  if (filter === 'Disaster') return latest.filter((i) => i.group === 'disaster');
+  if (filter === 'Risk') return latest.filter((i) => i.group === 'risk');
+  return latest;
+}, [filter, latest]);
   const [selectedId, setSelectedId] = useState(null);
+  const [filter, setFilter] = useState('All');
 
   useEffect(() => {
     document.title = 'Feed – GCare';
@@ -52,24 +58,36 @@ export default function Feed() {
       <main className="feed__main">
         <section className="feed-panel feed-news" aria-labelledby="newsTitle">
           <header className="feed-panel__head">
-            <h1 id="newsTitle" className="feed-panel__title"><ReportsIcon />Latest Reports</h1>
+            <h1 id="newsTitle" className="feed-panel__title"><ReportsIcon />Community Reports</h1>
             {items.length > LATEST_COUNT && (
               <Link to="/reports" className="feed-news__more">See all {items.length} reports<ArrowRight className="arrow-right-small" /></Link>
             )}
           </header>
 
-          <div className="feed-news__list" tabIndex={0} aria-label="Latest reports from residents">
+          <nav className="feed-filters" aria-label="Filter reports">
+            {['All', 'Disaster', 'Risk', 'Advisory'].map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={`feed-filters__btn ${filter === f ? 'feed-filters__btn--on' : ''}`.trim()}
+                onClick={() => setFilter(f)}
+              >
+                {f}
+              </button>
+            ))}
+          </nav>
+
+          <div className="feed-news__list" tabIndex={0} aria-label="Community reports">
             {loading && <p className="feed-news__empty">Loading reports…</p>}
             {!loading && error && <p className="feed-news__empty">{error}</p>}
-            {!loading && !error && latest.length === 0 && (
+            {!loading && !error && shown.length === 0 && (
               <p className="feed-news__empty">
                 No reports yet. If you see a flood, fire or other hazard, <Link to="/report">report it here</Link>.
               </p>
             )}
-            {latest.map((item) => (
+            {shown.map((item) => (
               <ReportCard key={item.id} item={item} selected={item.id === selectedId} onSelect={(id) => select(id, true)} />
             ))}
-          
           </div>
         </section>
 
