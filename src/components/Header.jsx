@@ -37,32 +37,51 @@ export function SimpleHeader() {
   );
 }
 
+export function AuthHeader({ onOpenAuth }) {
+  const user = useUser();
+  const navigate = useNavigate();
+
+  return (
+    <header className="site-header">
+      <Brand />
+      <nav className="site-header__nav" aria-label="Account">
+        <span className="site-header__user">{user.name}</span>
+        {user.isAdmin && (
+          <Link to="/admin" className={btn('outlineDark', 'site-header__btn')}>
+            Admin
+          </Link>
+        )}
+        <button
+          type="button"
+          className={btn('outlineDark', 'site-header__btn')}
+          onClick={() => {
+            if (!window.confirm('Log out of GCare?')) return;
+            logOut();
+            navigate('/');
+          }}
+        >
+          Log out
+        </button>
+      </nav>
+    </header>
+  );
+}
 
 export function Header({ onOpenAuth }) {
   const user = useUser();
-  const navigate = useNavigate();
 
   if (user) {
     return (
       <header className="site-header">
         <Brand />
         <nav className="site-header__nav" aria-label="Account">
-          <span className="site-header__user">{user.name}</span>
-          {user.isAdmin && (
-            <Link to="/admin" className={btn('outlineDark', 'site-header__btn')}>
-              Admin
-            </Link>
-          )}
           <button
             type="button"
-            className={btn('outlineDark', 'site-header__btn')}
-            onClick={() => {
-              if (!window.confirm('Log out of GCare?')) return;
-              logOut();
-              navigate('/');
-            }}
+            className="site-header__user site-header__user--btn"
+            onClick={() => navigate(user.isAdmin ? '/admin' : '/feed')}
+            title={user.isAdmin ? 'Open admin' : 'Go to Feed'}
           >
-            Log out
+            {user.name}
           </button>
         </nav>
       </header>
@@ -92,7 +111,6 @@ export function Header({ onOpenAuth }) {
   );
 }
 
-
 export function PageHeader({ showHome = false }) {
   const goBack = useGoBack();
   return (
@@ -117,14 +135,13 @@ export function PageHeader({ showHome = false }) {
   );
 }
 
-
 export function FeedHeader({ user }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const inAdmin = pathname.startsWith('/admin');
   const { reports } = useReportsState();
   const alerts = useAlerts();
-  const { news, loading: newsLoading } = useNews();
+  const { news } = useNews();
   const signups = useSignups();
   const [prefs] = useNotificationPrefs(user?.email);
   const [verification, setVerification] = useState(null);
@@ -140,7 +157,6 @@ export function FeedHeader({ user }) {
   });
 
   useEffect(() => {
-    if (!user?.email) return undefined;
     let alive = true;
     getMyVerification().then(({ row }) => {
       if (alive) setVerification(row);
@@ -149,169 +165,81 @@ export function FeedHeader({ user }) {
   }, [user?.email]);
 
   const notifications = useMemo(() => {
-    const items = [];
+    const out = [];
 
-    // My Report Updates: only when one of YOUR reports is under review or resolved.
-    if (prefs.community) {
-      reports
-        .filter((report) => report.mine)
-        .forEach((report) => (report.timeline || []).forEach((item) => {
-          if (item.status !== 'review' && item.status !== 'resolved') return;
-          items.push({
-            id: `report:${report.id}:${item.status}:${item.at}`,
-            type: 'community',
-            tone: item.status,
-            heading: item.status === 'review' ? 'Report under review' : 'Report resolved',
-            text: report.title,
-            note: STATUS[item.status]?.note || '',
-            at: item.at,
-            // Opens My Reports with this report selected.
-            to: `/report?tab=mine&report=${encodeURIComponent(report.id)}`,
-          });
-        }));
-    }
-
-    // Community Report Updates: other residents' reports (new + resolved).
-    if (prefs.newReports) {
-      const cutoff = Date.now() - NEW_REPORT_DAYS * 24 * 60 * 60 * 1000;
-      const isRecent = (iso) => new Date(iso).getTime() >= cutoff;
-      const communityItems = [];
-
-      reports
-        .filter((report) => !report.mine)
-        .forEach((report) => {
-          const link = `/reports?report=${encodeURIComponent(report.id)}`;
-          const where = report.location ? ` · ${report.location}` : '';
-
-          // A resident posted a new report.
-          if (isRecent(report.createdAt)) {
-            communityItems.push({
-              id: `newreport:${report.id}`,
-              type: 'newReports',
-              tone: 'alert',
-              heading: 'New community report',
-              text: report.title,
-              note: `Reported by ${report.authorName}${where}`,
-              at: report.createdAt,
-              to: link,
-            });
-          }
-
-          // That report was marked resolved.
-          (report.timeline || [])
-            .filter((step) => step.status === 'resolved' && isRecent(step.at))
-            .forEach((step) => communityItems.push({
-              id: `communityresolved:${report.id}:${step.at}`,
-              type: 'newReports',
-              tone: 'resolved',
-              heading: 'Community report resolved',
-              text: report.title,
-              note: `Reported by ${report.authorName}${where}`,
-              at: step.at,
-              to: link,
-            }));
-        });
-
-      communityItems
-        .sort((a, b) => new Date(b.at) - new Date(a.at))
-        .slice(0, MAX_NEW_REPORTS)
-        .forEach((item) => items.push(item));
-    }
-
-    // Alerts: active alerts posted by the GCare team.
-    if (prefs.alerts) {
-      alerts
-        .filter((alert) => alert.active)
-        .forEach((alert) => items.push({
-          id: `alert:${alert.id}`,
-          type: 'alerts',
-          tone: 'alert',
-          heading: `${ALERT_LEVELS[alert.level]?.label || 'New'} alert`,
-          text: alert.title,
-          note: alert.area,
-          at: alert.issuedAt,
-          // Opens the Alerts section with this alert expanded.
-          to: `/news?alert=${encodeURIComponent(alert.id)}#alerts`,
-        }));
-    }
-
-    // Announcements: posted by the admin in Alerts & Announcements.
-    if (prefs.announcements && !newsLoading) {
-      news
-        .filter((story) => story.category === 'announcement')
-        .forEach((story) => items.push({
-          id: `announcement:${story.id}`,
-          type: 'announcements',
-          tone: 'announcement',
-          heading: 'New announcement',
-          text: story.title,
-          note: story.summary || '',
-          at: story.createdAt,
-          // Opens the News & Announcements section with this story expanded.
-          to: `/news?news=${encodeURIComponent(story.id)}#news`,
-        }));
-    }
-
-    // Volunteer: only once your volunteer sign-up has been approved.
-    if (prefs.volunteer) {
-      signups
-        .filter((signup) => signup.status === 'approved' && (!signup.email || signup.email === user?.email))
-        .forEach((signup) => {
-          const event = eventOf(signup.eventId);
-          items.push({
-            id: `volunteer:${signup.id}:approved`,
-            type: 'volunteer',
-            tone: 'resolved',
-            heading: 'Volunteer application approved',
-            text: event?.title || 'Volunteer activity',
-            note: 'You are confirmed. See you there!',
-            at: signup.createdAt,
-            // Opens the Volunteer page on the My Activities tab.
-            to: `/volunteer?tab=mine&signup=${encodeURIComponent(signup.id)}`,
-          });
-        });
-    }
-
-    // Profile Verification: ID verification result.
-    if (prefs.verification && verification && (verification.status === 'approved' || verification.status === 'rejected')) {
-      const approved = verification.status === 'approved';
-      items.push({
-        id: `verification:${verification.status}:${verification.reviewed_at || verification.created_at || ''}`,
-        type: 'verification',
-        tone: approved ? 'resolved' : 'rejected',
-        heading: approved ? 'ID verified' : 'ID verification rejected',
-        text: approved ? 'Your profile is now verified.' : 'Your ID could not be verified.',
-        note: approved ? '' : `Reason: ${verification.reject_reason || 'Not specified.'} You can submit again.`,
-        at: verification.reviewed_at || verification.created_at || new Date(0).toISOString(),
-        // Opens the ID Verification card on the Profile page.
-        to: '/profile#verification',
+    alerts.forEach((a) => {
+      if (!a.active) return;
+      out.push({
+        id: `alert-${a.id}`,
+        tone: ALERT_LEVELS[a.level]?.color || '#2f6f9f',
+        title: a.title,
+        text: a.area || '',
+        at: a.issuedAt,
+        to: '/news',
       });
-    }
+    });
 
-    return items;
-  }, [reports, alerts, news, newsLoading, signups, verification, prefs, user?.email]);
+    const cutoff = Date.now() - NEW_REPORT_DAYS * 24 * 60 * 60 * 1000;
+    const recentReports = reports
+      .filter((r) => {
+        const t = new Date(r.createdAt).getTime();
+        const rt = r.resolvedAt ? new Date(r.resolvedAt).getTime() : 0;
+        return t > cutoff || rt > cutoff;
+      })
+      .slice(0, MAX_NEW_REPORTS);
 
-  const unreadCount = notifications.filter((item) => !seen.has(item.id)).length;
+    recentReports.forEach((r) => {
+      out.push({
+        id: `report-${r.id}`,
+        tone: r.status === 'resolved' ? '#1f7a3e' : '#c2570c',
+        title: r.title,
+        text: `${STATUS[r.status]?.label || r.status} · ${r.location}`,
+        at: r.resolvedAt || r.createdAt,
+        to: `/reports`,
+      });
+    });
 
-  useEffect(() => {
-    try {
-      setSeen(new Set(JSON.parse(localStorage.getItem(seenKey) || '[]')));
-    } catch {
-      setSeen(new Set());
-    }
-  }, [seenKey]);
+    news.forEach((n) => {
+      out.push({
+        id: `news-${n.id}`,
+        tone: '#2f6f9f',
+        title: n.title,
+        text: n.category || 'Announcement',
+        at: n.createdAt || n.created_at,
+        to: '/news',
+      });
+    });
+
+    signups.forEach((s) => {
+      const ev = eventOf(s.eventId);
+      if (!ev) return;
+      out.push({
+        id: `signup-${s.id}`,
+        tone: '#4a5d7a',
+        title: ev.title,
+        text: 'Volunteer signup',
+        at: s.createdAt,
+        to: `/volunteer?tab=mine&signup=${s.id}`,
+      });
+    });
+
+    return out
+      .filter((n) => n.at)
+      .sort((a, b) => new Date(b.at) - new Date(a.at));
+  }, [alerts, reports, news, signups]);
+
+  const unreadCount = notifications.filter((n) => !seen.has(n.id)).length;
 
   function openNotifications() {
     setOpen(true);
   }
 
   useEffect(() => {
-    if (!open) return;
-    const nextSeen = new Set(seen);
-    notifications.forEach((item) => nextSeen.add(item.id));
-    setSeen(nextSeen);
+    if (!open || notifications.length === 0) return;
+    const next = new Set(notifications.map((n) => n.id));
+    setSeen(next);
     try {
-      localStorage.setItem(seenKey, JSON.stringify([...nextSeen]));
+      localStorage.setItem(seenKey, JSON.stringify([...next]));
     } catch {
     }
   }, [open, seenKey, notifications]);
@@ -331,23 +259,11 @@ export function FeedHeader({ user }) {
             {unreadCount > 0 && <span className="profile-notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
 
-          {user?.isAdmin && inAdmin && (
-            <button
-              type="button"
-              className="site-header__backtofeed"
-              onClick={() => navigate('/feed')}
-              aria-label="Back to Feed"
-            >
-              <ArrowLeft />
-              <span>Feed</span>
-            </button>
-          )}
-
           <button
             type="button"
             className="site-header__user site-header__user--btn"
-            onClick={() => navigate(user?.isAdmin ? '/admin' : '/profile')}
-            title={user?.isAdmin ? 'Open admin' : 'Open profile'}
+            onClick={() => navigate(inAdmin ? '/feed' : user?.isAdmin ? '/admin' : '/profile')}
+            title={inAdmin ? 'Back to Feed' : user?.isAdmin ? 'Open admin' : 'Open profile'}
           >
             {user?.name || 'Account'}
           </button>
@@ -370,23 +286,21 @@ export function FeedHeader({ user }) {
         </header>
         <div className="profile-notifications-modal__body">
           {notifications.length === 0 ? (
-            <p className="profile-notifications-empty">You don’t have any notifications yet.</p>
+            <p className="profile-notifications-empty">You don't have any notifications yet.</p>
           ) : (
-            [...notifications].sort((a, b) => new Date(b.at) - new Date(a.at)).map((item) => (
+            notifications.map((n) => (
               <Link
-                to={item.to}
-                key={item.id}
-                className="profile-notification-item profile-notification-item--link"
+                key={n.id}
+                to={n.to}
+                className="profile-notification"
                 onClick={() => setOpen(false)}
               >
-                <span className={`profile-notification-item__status profile-notification-item__status--${item.tone}`} aria-hidden="true" />
-                <div>
-                  <strong>{item.heading}</strong>
-                  <p>{item.text}</p>
-                  {item.note && <small>{item.note}</small>}
-                  <time>{formatDateTime(item.at)}</time>
-                </div>
-                <span className="profile-notification-item__arrow" aria-hidden="true">&rsaquo;</span>
+                <span className="profile-notification__dot" style={{ backgroundColor: n.tone }} />
+                <span className="profile-notification__text">
+                  <strong>{n.title}</strong>
+                  <span>{n.text}</span>
+                  <time>{formatDateTime(n.at)}</time>
+                </span>
               </Link>
             ))
           )}

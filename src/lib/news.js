@@ -85,7 +85,7 @@ export function useNews() {
 
   useEffect(() => {
     let alive = true;
-    api('/api/news')
+    api('/news')
       .then(({ rows }) => {
         if (alive) setNews(rows.map(fromRow)); // server reachable: show real data (even if empty)
       })
@@ -102,7 +102,7 @@ export function useNews() {
 /* Admin */
 export async function fetchAllNews() {
   try {
-    const { rows } = await api('/api/admin/news');
+    const { rows } = await api('/admin/news');
     return { rows: rows.map(fromRow), error: null };
   } catch (err) {
     return { rows: [], error: err };
@@ -111,7 +111,7 @@ export async function fetchAllNews() {
 
 export async function saveNews(id, payload) {
   try {
-    await api(id ? `/api/admin/news/${id}` : '/api/admin/news', {
+    await api(id ? `/admin/news/${id}` : '/admin/news', {
       method: id ? 'PATCH' : 'POST',
       body: JSON.stringify(payload),
     });
@@ -127,7 +127,7 @@ export async function setNewsPublished(id, published) {
 
 export async function removeNews(id) {
   try {
-    await api(`/api/admin/news/${id}`, { method: 'DELETE' });
+    await api(`/admin/news/${id}`, { method: 'DELETE' });
     return { error: null };
   } catch (err) {
     return { error: err };
@@ -149,16 +149,15 @@ async function shrink(file) {
 export async function uploadNewsImage(file) {
   const blob = await shrink(file);
   const image = await fileToDataUrl(blob);
-  const { url } = await api('/api/admin/news/image', { method: 'POST', body: JSON.stringify({ image }) });
+  const { url } = await api('/admin/news/image', { method: 'POST', body: JSON.stringify({ image }) });
   return url;
 }
 
 export async function deleteNewsImage(url) {
   if (!url) return;
   try {
-    await api('/api/admin/news/image', { method: 'DELETE', body: JSON.stringify({ url }) });
+    await api('/admin/news/image', { method: 'DELETE', body: JSON.stringify({ url }) });
   } catch {
-    
   }
 }
 

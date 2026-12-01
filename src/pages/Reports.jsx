@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FeedHeader } from '../components/Header';
 import BottomNav from '../components/BottomNav';
 import ReportCard from '../components/ReportCard';
 import { useUser } from '../lib/auth';
 import { CATEGORIES, GROUPS, toFeedItem, useReportsState } from '../lib/reports';
+import { useAlerts, ALERT_LEVELS } from '../lib/alerts';
+import { useNews } from '../lib/news';
 
 const TYPES = [
   ['all', 'All'],
@@ -13,11 +15,15 @@ const TYPES = [
   ['advisory', 'Advisory'],
 ];
 
-const STATES = [['all', 'Any status'], ['pending', 'Pending'], ['review', 'Under Review'], ['resolved', 'Resolved']];
-
 const BackArrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M20 12H5M11 6l-6 6 6 6" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feed-icon feed-icon--sm" aria-hidden="true">
+    <rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" />
   </svg>
 );
 
@@ -25,18 +31,41 @@ export default function Reports() {
   const user = useUser();
   const navigate = useNavigate();
   const { reports, loading, error } = useReportsState();
-  const [type, setType] = useState('all');
+  const alerts = useAlerts();
+  const { news } = useNews();
+  const [searchParams] = useSearchParams();
+  const [type, setType] = useState(searchParams.get('tab') === 'advisory' ? 'advisory' : 'all');
 
   useEffect(() => {
     document.title = 'Community Reports – GCare';
   }, []);
 
   const items = useMemo(() => reports.map(toFeedItem), [reports]);
+  const reportList = useMemo(() => items.filter((i) => type === 'all' || i.group === type), [items, type]);
 
-  const shown = useMemo(
-    () => items.filter((i) => type === 'all' || i.group === type),
-    [items, type],
-  );
+  // Advisory tab: admin announcements and alerts, newest first.
+  const advisories = useMemo(() => {
+    if (type !== 'advisory') return [];
+    const fromNews = news.map((n) => ({
+      key: `news-${n.id}`,
+      kind: 'Announcement',
+      tone: '#c2570c',
+      title: n.title,
+      text: n.summary,
+      where: n.author || 'GCare Team',
+      at: n.createdAt,
+    }));
+    const fromAlerts = alerts.map((a) => ({
+      key: `alert-${a.id}`,
+      kind: a.active ? 'Active alert' : 'Past alert',
+      tone: ALERT_LEVELS[a.level]?.color || '#2f6f9f',
+      title: a.title,
+      text: Array.isArray(a.body) ? a.body.join(' ') : String(a.body || ''),
+      where: a.area || '',
+      at: a.issuedAt,
+    }));
+    return [...fromAlerts, ...fromNews].sort((a, b) => new Date(b.at) - new Date(a.at));
+  }, [type, news, alerts]);
 
   return (
     <div className="feed">
@@ -65,18 +94,40 @@ export default function Reports() {
             ))}
           </div>
 
-          {loading && <p className="rempty">Loading reports…</p>}
-          {!loading && error && <p className="rempty">{error}</p>}
-          {!loading && !error && items.length === 0 && (
-            <p className="rempty">No reports yet. Be the first to <Link to="/report">report an incident</Link>.</p>
+          {type === 'advisory' ? (
+            <>
+              {advisories.length === 0 && <p className="rempty">No announcements or alerts right now.</p>}
+              <div className="allrep__grid">
+                {advisories.map((a) => (
+                  <article key={a.key} className="news-card news-card--notice">
+                    <div className="news-card__body">
+                      <div className="news-card__meta">
+                        <span className="news-card__tag" style={{ backgroundColor: a.tone }}>{a.kind}</span>
+                        <time className="news-card__date"><CalendarIcon />{new Date(a.at).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}</time>
+                      </div>
+                      <h3 className="news-card__title">{a.title}</h3>
+                      {a.where && <p className="news-card__where">{a.where}</p>}
+                      <p className="news-card__text">{a.text}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              {loading && <p className="rempty">Loading reports…</p>}
+              {!loading && error && <p className="rempty">{error}</p>}
+              {!loading && !error && items.length === 0 && (
+                <p className="rempty">No reports yet. Be the first to <Link to="/report">report an incident</Link>.</p>
+              )}
+              {!loading && !error && items.length > 0 && reportList.length === 0 && (
+                <p className="rempty">No reports here yet.</p>
+              )}
+              <div className="allrep__grid">
+                {reportList.map((item) => <ReportCard key={item.id} item={item} />)}
+              </div>
+            </>
           )}
-          {!loading && !error && items.length > 0 && shown.length === 0 && (
-            <p className="rempty">No reports here yet.</p>
-          )}
-
-          <div className="allrep__grid">
-            {shown.map((item) => <ReportCard key={item.id} item={item} />)}
-          </div>
         </section>
       </main>
 
