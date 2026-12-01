@@ -37,10 +37,12 @@ export default function Landing() {
   const [authTab, setAuthTab] = useState(null); 
   const [legalKey, setLegalKey] = useState(null);
 
-  useEffect(() => {
+   useEffect(() => {
     if (hash === '#signup') setAuthTab('signup');
     else if (hash === '#signin' || hash === '#login') setAuthTab('login');
+    else if (hash === '#reset') setAuthTab('reset');
   }, [hash]);
+
 
   return (
     <>

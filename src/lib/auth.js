@@ -22,6 +22,7 @@ function readCached() {
       userType: u.user_metadata?.user_type || '',
       location: u.user_metadata?.location || '',
       avatar: '',
+      passwordUpdatedAt: '',
     };
   } catch {
     return null;
@@ -71,6 +72,8 @@ async function loadUser(authUser) {
     isAdmin: role === 'admin',
     userType: data?.education || authUser.user_metadata?.user_type || '',
     avatar: data?.avatar_url || current?.avatar || '',
+    passwordUpdatedAt: data?.password_updated_at || current?.passwordUpdatedAt || '',
+
   });
 }
 
@@ -96,7 +99,6 @@ export function getSession() {
   return current ? current.email : null;
 }
 
-/* ---------- SIGN UP ---------- */
 
 export async function signUp({ firstName, lastName, name, email, pass }) {
   const key = email.trim().toLowerCase();
@@ -140,7 +142,6 @@ export async function signUp({ firstName, lastName, name, email, pass }) {
   return { ok: true, user: current };
 }
 
-/* ---------- LOG IN ---------- */
 
 export async function logIn({ email, pass }) {
   const key = email.trim().toLowerCase();
@@ -210,14 +211,19 @@ export async function updateEmail(email) {
   };
 }
 
-export async function deleteAccount() {
-  return {
-    ok: false,
-    error: 'Account deletion is not available yet. Please contact GCare support to delete your account.',
-  };
+export async function deleteAccount(password) {
+  try {
+    await api('/me', { method: 'DELETE', body: JSON.stringify({ password }) });
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+  await supabase.auth.signOut();
+  setCurrent(null);
+  return { ok: true };
 }
 
-/* ---------- COMPLETE PASSWORD RESET ---------- */
+
+
 
 export async function completePasswordReset(nextPass) {
   const { error } = await supabase.auth.updateUser({ password: nextPass });
@@ -233,6 +239,12 @@ export async function completePasswordReset(nextPass) {
   const { data } = await supabase.auth.getUser();
   await loadUser(data?.user ?? null);
 
+    try {
+    await api('/me/password-changed', { method: 'POST' });
+  } catch {
+    // The password changed; only the timestamp failed to save.
+  }
+
   return { ok: true, user: current };
 }
 
@@ -245,7 +257,6 @@ export async function cancelPasswordRecovery() {
   await logOut();
 }
 
-/* ---------- UPDATE PASSWORD ---------- */
 
 export async function updatePassword(currentPass, nextPass) {
   const email = getSession();
@@ -268,11 +279,17 @@ export async function updatePassword(currentPass, nextPass) {
   if (error) {
     return { ok: false, error: error.message };
   }
-
+  
+    try {
+    await api('/me/password-changed', { method: 'POST' });
+    setCurrent({ ...current, passwordUpdatedAt: new Date().toISOString() });
+  } catch {
+    // The password changed; only the timestamp failed to save.
+  }
   return { ok: true };
 }
 
-/* ---------- UPDATE PROFILE ---------- */
+
 
 export async function updateProfile({ education, location, userType }) {
   const email = getSession();
@@ -318,7 +335,6 @@ export async function updateProfile({ education, location, userType }) {
   return { ok: true, user: updatedUser };
 }
 
-/* ---------- UPDATE AVATAR ---------- */
 
 export async function updateAvatar(file) {
   try {
@@ -334,7 +350,6 @@ export async function updateAvatar(file) {
   }
 }
 
-/* ---------- SUBSCRIPTIONS ---------- */
 const subscribe = (cb) => {
   listeners.add(cb);
   return () => listeners.delete(cb);
@@ -345,12 +360,10 @@ const subscribeRecovery = (cb) => {
   return () => recoveryListeners.delete(cb);
 };
 
-/* ---------- USER HOOK ---------- */
 export function useUser() {
   return useSyncExternalStore(subscribe, () => current, () => null);
 }
 
-/* ---------- PASSWORD RECOVERY HOOK ---------- */
 
 export function usePasswordRecovery(S) {
   return useSyncExternalStore(subscribeRecovery, () => recovering, () => false);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import News from './pages/News';
 import Feed from './pages/Feed';
@@ -34,22 +34,23 @@ function ScrollToHash() {
   return null;
 }
 
+// Reads the type out of the Supabase URL hash or query, once, at startup.
+function readAuthType() {
+  const url = new URL(window.location.href);
+  const hash = url.hash || '';
+  const fromHash = hash.replace(/^#/, '').split('&').find((p) => p.startsWith('type='));
+  if (fromHash) return fromHash.slice(5);
+  return url.searchParams.get('type') || '';
+}
+
 function ConfirmNotice() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const hash = url.hash || '';
-    const type = hash.replace(/^#/, '').split('&')[0];
-    const confirmed =
-      type === 'type=signup' ||
-      type === 'type=email_change' ||
-      url.searchParams.get('confirmed') === '1';
-
-    if (!confirmed) return;
-
+    const type = readAuthType();
+    if (type !== 'signup' && type !== 'email_change') return;
     setShow(true);
-    window.history.replaceState(null, '', url.pathname);
+    window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
   if (!show) return null;
@@ -64,10 +65,25 @@ function ConfirmNotice() {
   );
 }
 
+// Sends the user to the Landing page and asks it to open the reset form.
+function RecoveryRedirect() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const type = readAuthType();
+    if (type !== 'recovery') return;
+    if (pathname !== '/') navigate('/#reset', { replace: true });
+  }, [navigate, pathname]);
+
+  return null;
+}
+
 export default function App() {
   const { pathname } = useLocation();
   return (
     <>
+      <RecoveryRedirect />
       <ConfirmNotice />
       <ScrollToHash />
       <ErrorBoundary key={pathname}>

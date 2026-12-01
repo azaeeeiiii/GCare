@@ -4,7 +4,7 @@
 import { btn, useDialog } from './ui';
 
 export default function ConfirmModal({
-  open, title, message, confirmLabel, onConfirm, onClose, error = '', confirmDisabled = false,
+  open, title, message, confirmLabel, onConfirm, onClose, error = '', confirmDisabled = false, extra = null,
 }) {
   const { ref, onMouseDown, onClick } = useDialog(open, onClose);
 
@@ -21,6 +21,7 @@ export default function ConfirmModal({
         <div>
           <h2 id="confirmTitle">{title}</h2>
           <p>{message}</p>
+          {extra && <div className="confirm-modal__extra">{extra}</div>}
           {error && <p className="confirm-modal__error" role="alert">{error}</p>}
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="confirm-modal__close">&times;</button>

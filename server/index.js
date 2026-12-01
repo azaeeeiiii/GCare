@@ -198,12 +198,42 @@ app.post('/api/contact', optionalUser, h(async (req, res) => {
 app.get('/api/me', requireUser, h(async (req, res) => {
   const { data, error } = await admin
     .from('profiles')
-    .select('name, education, location, role, avatar_url')
+    .select('name, education, location, role, avatar_url, password_updated_at')
     .eq('id', req.user.id)
     .maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ profile: data || null });
 }));
+
+app.delete('/api/me', requireUser, h(async (req, res) => {
+  const password = String(req.body?.password || '');
+  if (!password) return res.status(400).json({ error: 'Please enter your password.' });
+
+  // Verify the password by trying to sign in with it.
+  const asUser = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const { error: authError } = await asUser.auth.signInWithPassword({
+    email: req.user.email,
+    password,
+  });
+  if (authError) return res.status(401).json({ error: 'Incorrect password.' });
+
+  const uid = req.user.id;
+
+  const cleanup = await Promise.all([
+    admin.from('reports').delete().eq('author_id', uid),
+    admin.from('signups').delete().eq('user_id', uid),
+    admin.from('id_verifications').delete().eq('user_id', uid),
+  ]);
+  const failed = cleanup.find((r) => r.error);
+  if (failed) return res.status(500).json({ error: failed.error.message });
+
+  const { error } = await admin.auth.admin.deleteUser(uid);
+  if (error) return res.status(500).json({ error: error.message });
+
+  res.json({ ok: true });
+}));
+
+
 
 app.patch('/api/me', requireUser, h(async (req, res) => {
   const education = str(req.body?.education, 60);
@@ -219,6 +249,16 @@ app.patch('/api/me', requireUser, h(async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ profile: data });
 }));
+
+app.post('/api/me/password-changed', requireUser, h(async (req, res) => {
+  const { error } = await admin
+    .from('profiles')
+    .update({ password_updated_at: new Date().toISOString() })
+    .eq('id', req.user.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true });
+}));
+
 
 app.post('/api/me/avatar', requireUser, h(async (req, res) => {
   let img;

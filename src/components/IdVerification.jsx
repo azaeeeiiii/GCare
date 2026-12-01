@@ -33,6 +33,7 @@ export default function IdVerification() {
   async function submit(e) {
     e.preventDefault();
     if (!idFile) return setMessage('Please choose a photo of your ID.');
+    if (!selfie) return setMessage('Required ang selfie. Please add a selfie holding your ID.');
     const bad = checkFile(idFile) || checkFile(selfie);
     if (bad) return setMessage(bad);
 
@@ -77,17 +78,17 @@ export default function IdVerification() {
 
       {!loading && canSubmit && (
         <form className="profile-password" onSubmit={submit}>
-          <label>
+          <label className="profile-field">
             Photo of your ID (front)
             <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setIdFile(e.target.files?.[0] || null)} required />
           </label>
-          <label>
-            Selfie holding your ID (optional)
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setSelfie(e.target.files?.[0] || null)} />
+          <label className="profile-field">
+            Selfie holding your ID
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setSelfie(e.target.files?.[0] || null)} required />
           </label>
           <div className="profile-password__actions">
             <button type="submit" className="profile-button profile-button--primary" disabled={busy}>
-              {busy ? 'Uploading…' : 'Submit for verification'}
+              {busy ? 'Uploading…' : 'Submit for Verification'}
             </button>
           </div>
         </form>
