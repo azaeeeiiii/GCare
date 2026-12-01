@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Landing from './pages/Landing';
 import News from './pages/News';
@@ -34,10 +34,41 @@ function ScrollToHash() {
   return null;
 }
 
+function ConfirmNotice() {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const hash = url.hash || '';
+    const type = hash.replace(/^#/, '').split('&')[0];
+    const confirmed =
+      type === 'type=signup' ||
+      type === 'type=email_change' ||
+      url.searchParams.get('confirmed') === '1';
+
+    if (!confirmed) return;
+
+    setShow(true);
+    window.history.replaceState(null, '', url.pathname);
+  }, []);
+
+  if (!show) return null;
+
+  return (
+    <div className="confirm-notice" role="status">
+      <span>
+        <strong>Account successfully created.</strong> Welcome to GCare. You are now signed in.
+      </span>
+      <button type="button" className="confirm-notice__close" onClick={() => setShow(false)} aria-label="Close">✕</button>
+    </div>
+  );
+}
+
 export default function App() {
   const { pathname } = useLocation();
   return (
     <>
+      <ConfirmNotice />
       <ScrollToHash />
       <ErrorBoundary key={pathname}>
       <Routes>

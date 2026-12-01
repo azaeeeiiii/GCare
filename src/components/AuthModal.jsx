@@ -6,7 +6,6 @@ import {
   ArrowRight,
   BellIcon,
   EyeIcon,
-  GoogleIcon,
   HazardIcon,
   LockIcon,
   MailIcon,
@@ -985,18 +984,7 @@ export default function AuthModal({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  console.log(
-                    'Continue with Google clicked'
-                  )
-                }
-                className="auth-google"
-              >
-                <GoogleIcon />
-                Continue with Google
-              </button>
+              
 
               <p className="auth-switch">
                 {isLogin ? (
