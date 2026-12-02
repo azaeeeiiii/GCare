@@ -76,14 +76,14 @@ export default function AdminEvents() {
           <div className="adm-list">
             {rows.length === 0 && <p className="rempty">No events yet.</p>}
             {rows.map((ev) => (
-              <article key={ev.id} className="adm-row">
+              <article key={ev.id} className="adm-row adm-row--nophoto">
                 <div className="adm-row__main">
                   <strong>{ev.title}</strong>
                   <span>{formatEventDate(ev.event_date)} · {ev.time_label} · {ev.location}</span>
                   <p>{ev.role} · {ev.slots} slots</p>
                 </div>
                 <div className="adm-row__actions">
-                  <button type="button" className="vlink vlink--cancel" onClick={() => remove(ev)}>Delete</button>
+                  <button type="button" className="adm-btn adm-btn--danger" onClick={() => remove(ev)}>Delete</button>
                 </div>
               </article>
             ))}

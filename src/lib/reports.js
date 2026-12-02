@@ -22,8 +22,8 @@ export const CATEGORIES = [
 ];
 
 export const STATUS = {
-  pending: { label: 'Pending', note: 'Waiting for a volunteer or the admin to pick up your report.' },
-  review: { label: 'Under Review', note: 'A volunteer is handling this report.' },
+  pending: { label: 'Pending', note: 'Waiting for the admin to pick up your report.' },
+  review: { label: 'Work in Progress', note: 'The admin is working on this report.' },
   resolved: { label: 'Resolved', note: 'The report was resolved and verified by the admin.' },
 };
 
@@ -67,15 +67,14 @@ const fromRow = (r, uid) => {
     status: r.status,
     createdAt: r.created_at,
     timeline,
-    assignedTo: r.assigned_to || null,
-    assignedToMe: !!uid && r.assigned_to === uid,
-    assignedAt: r.assigned_at || null,
-    isAssigned: !!r.is_assigned || !!r.assigned_to,
     proofStatus: r.proof_status || 'none',
     proofUrl: r.proof_url || '',
     proofNote: r.proof_note || '',
     proofSubmittedAt: r.proof_submitted_at || null,
     proofRejectReason: r.proof_reject_reason || '',
+    wipProofUrl: r.wip_proof_url || '',
+    wipProofNote: r.wip_proof_note || '',
+    wipProofAt: r.wip_proof_at || null,
     resolvedAt,
   };
 };
@@ -146,18 +145,10 @@ export async function deleteReport(id) {
   await refreshReports();
 }
 
-export async function listVolunteers() {
+/* Admin: proof photos. The WIP proof goes with the review, the final proof resolves it. */
+export async function submitWipProof(id, photo, note = '') {
   try {
-    const { rows } = await api('/admin/volunteers');
-    return { rows };
-  } catch (err) {
-    return { rows: [], error: err.message };
-  }
-}
-
-export async function assignReport(id, volunteerId) {
-  try {
-    await api(`/admin/reports/${id}/assign`, { method: 'POST', body: JSON.stringify({ volunteerId }) });
+    await api(`/admin/reports/${id}/wip-proof`, { method: 'POST', body: JSON.stringify({ photo, note }) });
     await refreshReports();
     return { ok: true };
   } catch (err) {
@@ -165,34 +156,12 @@ export async function assignReport(id, volunteerId) {
   }
 }
 
-export async function reviewProof(id, decision, reason = '') {
+export async function resolveReport(id, photo, note = '') {
   try {
-    await api(`/admin/reports/${id}/proof`, { method: 'POST', body: JSON.stringify({ decision, reason }) });
+    await api(`/admin/reports/${id}/resolve`, { method: 'POST', body: JSON.stringify({ photo, note }) });
     await refreshReports();
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err.message };
-  }
-}
-
-export async function claimReport(id) {
-  try {
-    await api(`/assignments/${id}/claim`, { method: 'POST' });
-    await refreshReports();
-    return { ok: true };
-  } catch (err) {
-    await refreshReports();
-    return { ok: false, error: err.message };
-  }
-}
-
-export async function submitProof(id, photo, note = '') {
-  try {
-    await api(`/assignments/${id}/proof`, { method: 'POST', body: JSON.stringify({ photo, note }) });
-    await refreshReports();
-    return { ok: true };
-  } catch (err) {
-    await refreshReports();
     return { ok: false, error: err.message };
   }
 }
@@ -219,10 +188,6 @@ export const formatDate = (iso) =>
 export const formatDateTime = (iso) =>
   `${formatDate(iso)} • ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
 
-export const DUE_MS = 24 * 60 * 60 * 1000;
-
-export const dueAt = (r) => new Date(new Date(r.assignedAt).getTime() + DUE_MS).toISOString();
-
 export function toFeedItem(r) {
   const cat = categoryOf(r.category);
   return {
@@ -244,6 +209,8 @@ export function toFeedItem(r) {
     proofStatus: r.proofStatus,
     proofUrl: r.proofUrl,
     proofNote: r.proofNote,
+    wipProofUrl: r.wipProofUrl,
+    wipProofNote: r.wipProofNote,
     resolvedAt: r.resolvedAt,
   };
 }

@@ -79,27 +79,29 @@ export default function AdminContact() {
             {loading && <p className="rempty">Loading…</p>}
             {!loading && shown.length === 0 && <p className="rempty">No messages here.</p>}
             {shown.map((r) => (
-              <article key={r.id} className="adm-row">
+              <article key={r.id} className="adm-row adm-row--nophoto">
                 <div className="adm-row__main">
-                  <strong>{r.category}</strong>
-                  <span>
+                  <h2 className="adm-row__title">{r.category}</h2>
+                  <span className="adm-row__meta">
                     From {r.author_name || 'Anonymous'}
                     {r.author_email ? ` (${r.author_email})` : ''}
                     {` · ${r.user_id ? 'Member' : 'Guest'}`}
                     {r.created_at ? ` · ${formatDateTime(r.created_at)}` : ''}
                   </span>
-                  <p style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{r.message}</p>
+                  <p className="adm-row__summary" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                    {r.message}
+                  </p>
                 </div>
                 <div className="adm-row__actions">
                   <span className={`rbadge rbadge--${r.is_read ? 'resolved' : 'pending'}`}>
                     {r.is_read ? 'Read' : 'Unread'}
                   </span>
-                  <button type="button" className="cmap__btn" onClick={() => toggleRead(r)}>
+                  <button type="button" className="adm-btn adm-btn--ghost" onClick={() => toggleRead(r)}>
                     {r.is_read ? 'Mark as unread' : 'Mark as read'}
                   </button>
                   {r.author_email && (
                     <a
-                      className="cmap__btn cmap__btn--primary"
+                      className="adm-btn adm-btn--primary"
                       href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(r.author_email)}&su=${encodeURIComponent(`Re: ${r.category} – GCare`)}`}
                       target="_blank"
                       rel="noreferrer"

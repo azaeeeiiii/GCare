@@ -73,16 +73,16 @@ export default function AdminAlerts() {
           <div className="adm-list">
             {rows.length === 0 && <p className="rempty">No alerts yet.</p>}
             {rows.map((a) => (
-              <article key={a.id} className="adm-row">
+              <article key={a.id} className="adm-row adm-row--nophoto">
                 <div className="adm-row__main">
-                  <strong>{a.title}</strong>
-                  <span>{ALERT_LEVELS[a.level]?.label} · {a.area} · {formatDateTime(a.issued_at)}</span>
-                  <p>{(a.body || []).join(' ')}</p>
+                  <h2 className="adm-row__title">{a.title}</h2>
+                  <span className="adm-row__meta">{ALERT_LEVELS[a.level]?.label} · {a.area} · {formatDateTime(a.issued_at)}</span>
+                  <p className="adm-row__summary">{(a.body || []).join(' ')}</p>
                 </div>
                 <div className="adm-row__actions">
                   <span className={`rbadge ${a.active ? 'rbadge--resolved' : 'rbadge--pending'}`}>{a.active ? 'Active' : 'Lifted'}</span>
-                  <button type="button" className="cmap__btn" onClick={() => toggle(a)}>{a.active ? 'Lift' : 'Reactivate'}</button>
-                  <button type="button" className="vlink vlink--cancel" onClick={() => remove(a)}>Delete</button>
+                  <button type="button" className="adm-btn adm-btn--ghost" onClick={() => toggle(a)}>{a.active ? 'Lift' : 'Reactivate'}</button>
+                  <button type="button" className="adm-btn adm-btn--danger" onClick={() => remove(a)}>Delete</button>
                 </div>
               </article>
             ))}

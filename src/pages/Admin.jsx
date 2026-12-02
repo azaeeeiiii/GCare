@@ -4,51 +4,76 @@ import BottomNav from '../components/BottomNav';
 import { useUser } from '../lib/auth';
 import {
   STATUS,
-  assignReport,
   categoryOf,
   deleteReport,
-  dueAt,
+  fileToDataUrl,
   formatDateTime,
-  listVolunteers,
-  reviewProof,
+  resolveReport,
   setReportStatus,
+  submitWipProof,
   useReportsState,
 } from '../lib/reports';
+
+function ProofForm({ label, emptyMsg, onSubmit }) {
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send() {
+    if (!file) return setError(emptyMsg);
+    setBusy(true);
+    setError('');
+    try {
+      const photo = await fileToDataUrl(file);
+      const res = await onSubmit(photo, note);
+      if (!res.ok) setError(res.error);
+      else { setFile(null); setPreview(''); setNote(''); }
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="adm-proof">
+      <span className="adm-proof__label">{label}</span>
+      <div className="adm-proof__file">
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            const f = e.target.files?.[0] || null;
+            setFile(f);
+            setPreview(f ? URL.createObjectURL(f) : '');
+            setError('');
+          }}
+        />
+      </div>
+      {preview && <img src={preview} alt="Proof preview" className="adm-proof__preview" />}
+      <textarea
+        rows={2}
+        maxLength={500}
+        placeholder="Short note (what was done)"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      {error && <span className="adm-proof__error" role="alert">{error}</span>}
+      <button type="button" className="adm-btn adm-btn--primary" disabled={busy} onClick={send}>
+        {busy ? 'Uploading…' : 'Submit proof'}
+      </button>
+    </div>
+  );
+}
 
 export default function Admin() {
   const user = useUser();
   const { reports, loading } = useReportsState();
-  const [volunteers, setVolunteers] = useState([]);
-  const [picked, setPicked] = useState({});
-  const [msg, setMsg] = useState({});
 
   useEffect(() => {
     document.title = 'Admin – GCare';
-    listVolunteers().then(({ rows }) => setVolunteers(rows));
   }, []);
-
-  const volunteerName = (id) => volunteers.find((v) => v.user_id === id)?.name || 'Volunteer';
-  const flash = (id, text) => setMsg((m) => ({ ...m, [id]: text }));
-
-  async function assign(r) {
-    const vid = picked[r.id];
-    if (!vid) return flash(r.id, 'Choose a volunteer first.');
-    const res = await assignReport(r.id, vid);
-    flash(r.id, res.ok ? '' : res.error);
-  }
-
-  async function approve(r) {
-    if (!window.confirm(`Approve the proof for "${r.title}"?\n\nThe report becomes Resolved and the proof becomes public.`)) return;
-    const res = await reviewProof(r.id, 'approve');
-    if (!res.ok) flash(r.id, res.error);
-  }
-
-  async function reject(r) {
-    const reason = window.prompt('Reason for rejecting this proof:');
-    if (reason === null) return;
-    const res = await reviewProof(r.id, 'reject', reason);
-    if (!res.ok) flash(r.id, res.error);
-  }
 
   function remove(r) {
     if (!window.confirm(`Delete "${r.title}"?\n\nThis cannot be undone.`)) return;
@@ -61,69 +86,90 @@ export default function Admin() {
       <main className="feed__main rpt-main">
         <section className="rpt" aria-label="Admin">
           <h1 className="rpt__title">Admin: Reports</h1>
-          <p className="rpt__sub">Press Start review first. Once a report is Under Review, you can assign a volunteer (or a volunteer can take it, with 24 hours to submit proof). A report becomes Resolved only after you approve the proof photo.</p>
+          <p className="rpt__sub">Press Start work when you begin. Upload a photo of the work in progress, then upload the final photo to mark the report Resolved.</p>
 
           <div className="adm-list">
             {loading && <p className="rempty">Loading reports…</p>}
             {!loading && reports.length === 0 && <p className="rempty">No reports yet.</p>}
+
             {reports.map((r) => {
-              const locked = r.status === 'resolved' || ['submitted', 'approved'].includes(r.proofStatus);
-              const canAssign = r.status === 'review' && !locked;
+              const canWip = r.status === 'review' && !r.wipProofUrl;
+              const canResolve = r.status === 'review' && !!r.wipProofUrl;
+
               return (
                 <article key={r.id} className="adm-row">
-                  {r.photo && <img src={r.photo} alt="" className="adm-row__img" />}
-                  <div className="adm-row__main">
-                    <strong>{r.title}</strong>
-                    <span>{categoryOf(r.category).label} · {r.location}</span>
-                    <span>By {r.authorName} · {formatDateTime(r.createdAt)}</span>
-                    <p>{r.summary}</p>
-                    {r.assignedTo && <span>Assigned to: <strong>{volunteerName(r.assignedTo)}</strong></span>}
-                    {r.assignedTo && r.assignedAt && ['none', 'rejected'].includes(r.proofStatus) && r.status !== 'resolved' && (
-                      <span>Due: {formatDateTime(dueAt(r))}</span>
-                    )}
-                    {r.proofStatus === 'rejected' && <span>Proof rejected: {r.proofRejectReason}</span>}
+                  {r.photo
+                    ? <img src={r.photo} alt="" className="adm-row__img" />
+                    : <span className="adm-row__img" aria-hidden="true" />}
 
-                    {r.proofStatus === 'submitted' && (
-                      <div>
-                        <span>Proof from volunteer · {r.proofSubmittedAt && formatDateTime(r.proofSubmittedAt)}</span>
-                        <img src={r.proofUrl} alt="Proof" className="adm-row__img" />
-                        {r.proofNote && <p>{r.proofNote}</p>}
-                        <button type="button" className="cmap__btn cmap__btn--primary" onClick={() => approve(r)}>Approve</button>{' '}
-                        <button type="button" className="cmap__btn" onClick={() => reject(r)}>Reject</button>
+                  <div className="adm-row__main">
+                    <h2 className="adm-row__title">{r.title}</h2>
+                    <span className="adm-row__meta">{categoryOf(r.category).label} · {r.location}</span>
+                    <span className="adm-row__meta">By <strong>{r.authorName}</strong> · {formatDateTime(r.createdAt)}</span>
+                    <p className="adm-row__summary">{r.summary}</p>
+
+                    {r.wipProofUrl && (
+                      <div className="adm-block">
+                        <div className="adm-block__head">
+                          Work in Progress proof
+                          {r.wipProofAt && <time>{formatDateTime(r.wipProofAt)}</time>}
+                        </div>
+                        <img src={r.wipProofUrl} alt="Work in progress proof" className="adm-block__img" />
+                        {r.wipProofNote && <p className="adm-block__note">{r.wipProofNote}</p>}
                       </div>
                     )}
-                    {msg[r.id] && <span role="alert" style={{ color: '#a00000' }}>{msg[r.id]}</span>}
+
+                    {r.status === 'resolved' && r.proofUrl && (
+                      <div className="adm-block">
+                        <div className="adm-block__head">
+                          Resolution proof
+                          {r.resolvedAt && <time>{formatDateTime(r.resolvedAt)}</time>}
+                        </div>
+                        <img src={r.proofUrl} alt="Resolution proof" className="adm-block__img" />
+                        {r.proofNote && <p className="adm-block__note">{r.proofNote}</p>}
+                      </div>
+                    )}
+
+                    {canWip && (
+                      <ProofForm
+                        label="Upload a photo of the work in progress"
+                        emptyMsg="Please choose a photo of the work in progress."
+                        onSubmit={(photo, note) => submitWipProof(r.id, photo, note)}
+                      />
+                    )}
+
+                    {canResolve && (
+                      <ProofForm
+                        label="Upload the final photo to resolve this report"
+                        emptyMsg="Please choose a photo of the finished work."
+                        onSubmit={(photo, note) => resolveReport(r.id, photo, note)}
+                      />
+                    )}
                   </div>
 
                   <div className="adm-row__actions">
                     <span className={`rbadge rbadge--${r.status}`}>{STATUS[r.status].label}</span>
 
                     {r.status === 'pending' && (
-                      <span style={{ fontSize: 13, opacity: 0.75 }}>Start review to assign a volunteer.</span>
-                    )}
-
-                    {canAssign && (
                       <>
-                        <select
-                          value={picked[r.id] || ''}
-                          onChange={(e) => setPicked((p) => ({ ...p, [r.id]: e.target.value }))}
-                          aria-label="Volunteer"
-                        >
-                          <option value="">{volunteers.length ? 'Choose volunteer…' : 'No approved volunteers'}</option>
-                          {volunteers.map((v) => (
-                            <option key={v.user_id} value={v.user_id}>{v.name}</option>
-                          ))}
-                        </select>
-                        <button type="button" className="cmap__btn cmap__btn--primary" onClick={() => assign(r)}>
-                          {r.assignedTo ? 'Reassign' : 'Assign volunteer'}
+                        <span className="adm-row__hint">Not started yet.</span>
+                        <button type="button" className="adm-btn adm-btn--primary" onClick={() => setReportStatus(r.id, 'review')}>
+                          Start work
                         </button>
                       </>
                     )}
 
-                    <button type="button" className="cmap__btn" disabled={r.status !== 'pending'} onClick={() => setReportStatus(r.id, 'review')}>
-                      Start review
-                    </button>
-                    <button type="button" className="vlink vlink--cancel" onClick={() => remove(r)}>Delete</button>
+                    {r.status === 'review' && (
+                      <span className="adm-row__hint">
+                        {r.wipProofUrl ? 'Add the final photo to resolve.' : 'Waiting for the work in progress photo.'}
+                      </span>
+                    )}
+
+                    {r.status === 'resolved' && (
+                      <span className="adm-row__hint">Resolved and verified.</span>
+                    )}
+
+                    <button type="button" className="adm-btn adm-btn--danger" onClick={() => remove(r)}>Delete</button>
                   </div>
                 </article>
               );
