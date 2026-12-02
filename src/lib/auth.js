@@ -58,7 +58,6 @@ async function loadUser(authUser) {
     error = err;
   }
 
-
   const role = error || !data
     ? localStorage.getItem('gcare_role') || 'user'
     : data.role || 'user';
@@ -73,7 +72,6 @@ async function loadUser(authUser) {
     userType: data?.education || authUser.user_metadata?.user_type || '',
     avatar: data?.avatar_url || current?.avatar || '',
     passwordUpdatedAt: data?.password_updated_at || current?.passwordUpdatedAt || '',
-
   });
 }
 
@@ -98,7 +96,6 @@ supabase.auth.onAuthStateChange((event, session) => {
 export function getSession() {
   return current ? current.email : null;
 }
-
 
 export async function signUp({ firstName, lastName, name, email, pass }) {
   const key = email.trim().toLowerCase();
@@ -141,7 +138,6 @@ export async function signUp({ firstName, lastName, name, email, pass }) {
   await loadUser(data.user);
   return { ok: true, user: current };
 }
-
 
 export async function logIn({ email, pass }) {
   const key = email.trim().toLowerCase();
@@ -222,9 +218,6 @@ export async function deleteAccount(password) {
   return { ok: true };
 }
 
-
-
-
 export async function completePasswordReset(nextPass) {
   const { error } = await supabase.auth.updateUser({ password: nextPass });
 
@@ -239,7 +232,7 @@ export async function completePasswordReset(nextPass) {
   const { data } = await supabase.auth.getUser();
   await loadUser(data?.user ?? null);
 
-    try {
+  try {
     await api('/me/password-changed', { method: 'POST' });
   } catch {
     // The password changed; only the timestamp failed to save.
@@ -256,7 +249,6 @@ export async function cancelPasswordRecovery() {
   setRecovering(false);
   await logOut();
 }
-
 
 export async function updatePassword(currentPass, nextPass) {
   const email = getSession();
@@ -279,8 +271,8 @@ export async function updatePassword(currentPass, nextPass) {
   if (error) {
     return { ok: false, error: error.message };
   }
-  
-    try {
+
+  try {
     await api('/me/password-changed', { method: 'POST' });
     setCurrent({ ...current, passwordUpdatedAt: new Date().toISOString() });
   } catch {
@@ -288,8 +280,6 @@ export async function updatePassword(currentPass, nextPass) {
   }
   return { ok: true };
 }
-
-
 
 export async function updateProfile({ education, location, userType }) {
   const email = getSession();
@@ -335,7 +325,6 @@ export async function updateProfile({ education, location, userType }) {
   return { ok: true, user: updatedUser };
 }
 
-
 export async function updateAvatar(file) {
   try {
     const image = await fileToDataUrl(file);
@@ -364,7 +353,23 @@ export function useUser() {
   return useSyncExternalStore(subscribe, () => current, () => null);
 }
 
-
-export function usePasswordRecovery(S) {
+export function usePasswordRecovery() {
   return useSyncExternalStore(subscribeRecovery, () => recovering, () => false);
+}
+
+/* ---------- Name helpers ---------- */
+
+// "jan lawrence" → "Jan Lawrence", "JUAN DELA CRUZ" → "Juan Dela Cruz"
+export function titleCase(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+}
+
+// First name only, for greetings. "Jan Lawrence" → "Jan"
+export function firstName(value) {
+  return titleCase(value).split(' ')[0] || 'there';
 }

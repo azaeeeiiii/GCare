@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { logOut, useUser } from '../lib/auth';
+import { logOut, titleCase, useUser } from '../lib/auth';
 import { STATUS, formatDateTime, useReportsState } from '../lib/reports';
 import { useAlerts, ALERT_LEVELS } from '../lib/alerts';
 import { useNews } from '../lib/news';
@@ -45,7 +45,7 @@ export function AuthHeader({ onOpenAuth }) {
     <header className="site-header">
       <Brand />
       <nav className="site-header__nav" aria-label="Account">
-        <span className="site-header__user">{user.name}</span>
+        <span className="site-header__user">{titleCase(user.name)}</span>
         {user.isAdmin && (
           <Link to="/admin" className={btn('outlineDark', 'site-header__btn')}>
             Admin
@@ -69,6 +69,7 @@ export function AuthHeader({ onOpenAuth }) {
 
 export function Header({ onOpenAuth }) {
   const user = useUser();
+  const navigate = useNavigate();
 
   if (user) {
     return (
@@ -81,7 +82,7 @@ export function Header({ onOpenAuth }) {
             onClick={() => navigate(user.isAdmin ? '/admin' : '/feed')}
             title={user.isAdmin ? 'Open admin' : 'Go to Feed'}
           >
-            {user.name}
+            {titleCase(user.name)}
           </button>
         </nav>
       </header>
@@ -167,17 +168,19 @@ export function FeedHeader({ user }) {
   const notifications = useMemo(() => {
     const out = [];
 
-    alerts.forEach((a) => {
-      if (!a.active) return;
-      out.push({
-        id: `alert-${a.id}`,
-        tone: ALERT_LEVELS[a.level]?.color || '#2f6f9f',
-        title: a.title,
-        text: a.area || '',
-        at: a.issuedAt,
-        to: '/news',
+    if (prefs?.alerts !== false) {
+      alerts.forEach((a) => {
+        if (!a.active) return;
+        out.push({
+          id: `alert-${a.id}`,
+          tone: ALERT_LEVELS[a.level]?.color || '#2f6f9f',
+          title: a.title,
+          text: a.area || '',
+          at: a.issuedAt,
+          to: `/news?alert=${a.id}`,
+        });
       });
-    });
+    }
 
     const cutoff = Date.now() - NEW_REPORT_DAYS * 24 * 60 * 60 * 1000;
     const recentReports = reports
@@ -195,7 +198,7 @@ export function FeedHeader({ user }) {
         title: r.title,
         text: `${STATUS[r.status]?.label || r.status} · ${r.location}`,
         at: r.resolvedAt || r.createdAt,
-        to: `/reports`,
+        to: r.mine ? `/reports?report=${r.id}` : `/feed?report=${r.id}`,
       });
     });
 
@@ -206,7 +209,7 @@ export function FeedHeader({ user }) {
         title: n.title,
         text: n.category || 'Announcement',
         at: n.createdAt || n.created_at,
-        to: '/news',
+        to: `/news?item=${n.id}`,
       });
     });
 
@@ -226,23 +229,20 @@ export function FeedHeader({ user }) {
     return out
       .filter((n) => n.at)
       .sort((a, b) => new Date(b.at) - new Date(a.at));
-  }, [alerts, reports, news, signups]);
+  }, [alerts, reports, news, signups, prefs]);
 
   const unreadCount = notifications.filter((n) => !seen.has(n.id)).length;
 
-  function openNotifications() {
-    setOpen(true);
-  }
-
-  useEffect(() => {
-    if (!open || notifications.length === 0) return;
-    const next = new Set(notifications.map((n) => n.id));
+  /* Mark one as read when the user actually opens it. */
+  function markSeen(id) {
+    const next = new Set(seen);
+    next.add(id);
     setSeen(next);
     try {
       localStorage.setItem(seenKey, JSON.stringify([...next]));
     } catch {
     }
-  }, [open, seenKey, notifications]);
+  }
 
   return (
     <header className="site-header">
@@ -253,10 +253,14 @@ export function FeedHeader({ user }) {
             type="button"
             className="profile-notification-button"
             aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
-            onClick={openNotifications}
+            onClick={() => setOpen(true)}
           >
             <img src="/images/bell_icon_circle.png" alt="" />
-            {unreadCount > 0 && <span className="profile-notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+            {unreadCount > 0 && (
+              <span className="profile-notification-badge">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
           </button>
 
           <button
@@ -265,7 +269,7 @@ export function FeedHeader({ user }) {
             onClick={() => navigate(inAdmin ? '/feed' : user?.isAdmin ? '/admin' : '/profile')}
             title={inAdmin ? 'Back to Feed' : user?.isAdmin ? 'Open admin' : 'Open profile'}
           >
-            {user?.name || 'Account'}
+            {titleCase(user?.name) || 'Account'}
           </button>
         </div>
       </div>
@@ -292,8 +296,8 @@ export function FeedHeader({ user }) {
               <Link
                 key={n.id}
                 to={n.to}
-                className="profile-notification"
-                onClick={() => setOpen(false)}
+                className={`profile-notification ${seen.has(n.id) ? '' : 'profile-notification--unread'}`.trim()}
+                onClick={() => { markSeen(n.id); setOpen(false); }}
               >
                 <span className="profile-notification__dot" style={{ backgroundColor: n.tone }} />
                 <span className="profile-notification__text">

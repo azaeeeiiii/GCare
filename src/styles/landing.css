@@ -179,40 +179,46 @@
 
   .community-card {
     grid-column: span 2 / span 2;
-    min-height: 120px;
-    width: min(100%, 520px);
+    min-height: 0;
+    width: min(100%, 460px);
     flex-direction: row;
     align-items: center;
     justify-self: start;
     gap: 0;
     overflow: visible;
-    padding: 14px 18px 14px 132px;
+    padding: 12px 16px 12px 104px;
   }
 
   .community-card__person {
     position: absolute;
     bottom: 0;
-    left: 18px;
-    height: 140px;
-    width: 110px;
+    left: 12px;
+    height: 108px;
+    width: 84px;
     align-self: auto;
   }
 
   .community-card__title {
     white-space: nowrap;
-    font-size: 25px;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 2px;
   }
 
   .community-card__text {
-    font-size: 12.5px;
+    font-size: 12px;
+    line-height: 1.3;
+    margin-bottom: 8px;
   }
 
   .community-card__actions {
-    gap: 14px;
+    gap: 8px;
   }
 
   .btn.community-card__btn {
     flex: none;
+    padding: 4px 12px;
+    font-size: 11.5px;
   }
 }
 
