@@ -416,83 +416,6 @@ app.delete('/api/reports/:id', requireUser, h(async (req, res) => {
 
   res.json({ ok: true });
 }));
-
-app.get('/api/assignments', requireUser, h(async (req, res) => {
-  const { data, error } = await admin
-    .from('reports')
-    .select('*')
-    .eq('assigned_to', req.user.id)
-    .order('assigned_at', { ascending: false });
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ rows: data });
-}));
-
-app.post('/api/assignments/:id/claim', requireUser, h(async (req, res) => {
-  const { count } = await admin
-    .from('signups')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', req.user.id)
-    .eq('status', 'approved');
-  if (!count) {
-    return res.status(403).json({ error: 'Only approved volunteers can take reports. Sign up for an event and wait for the admin to approve you.' });
-  }
-
-  const { data: report, error: findError } = await admin
-    .from('reports')
-    .select('status, timeline, assigned_to, author_id')
-    .eq('id', req.params.id)
-    .single();
-  if (findError || !report) return res.status(404).json({ error: 'Report not found.' });
-  if (report.status !== 'review') return res.status(409).json({ error: 'This report is not open for volunteers yet. Wait for the admin to start the review.' });
-  if (report.assigned_to) return res.status(409).json({ error: 'Someone is already handling this report.' });
-  if (report.author_id === req.user.id) return res.status(400).json({ error: 'You cannot handle your own report.' });
-
-  const now = new Date().toISOString();
-  const update = { assigned_to: req.user.id, assigned_at: now, proof_status: 'none' };
-
-  const { error } = await admin.from('reports').update(update).eq('id', req.params.id).is('assigned_to', null);
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ ok: true });
-}));
-
-app.post('/api/assignments/:id/proof', requireUser, h(async (req, res) => {
-  const note = str(req.body?.note, 500);
-
-  const { data: report } = await admin
-    .from('reports')
-    .select('id, status, assigned_to, proof_status')
-    .eq('id', req.params.id)
-    .maybeSingle();
-  if (!report || report.assigned_to !== req.user.id) {
-    return res.status(403).json({ error: 'This report is not assigned to you.' });
-  }
-  if (report.status !== 'review') return res.status(409).json({ error: 'This report is no longer under review.' });
-  if (!['none', 'rejected'].includes(report.proof_status)) {
-    return res.status(409).json({ error: 'Proof was already submitted.' });
-  }
-
-  let proof_url = '';
-  try {
-    proof_url = await uploadPublic('report-images', req.body?.photo, 'proof/');
-  } catch (err) {
-    return res.status(400).json({ error: err.message });
-  }
-  if (!proof_url) return res.status(400).json({ error: 'A proof photo (JPG, PNG, or WEBP) is required.' });
-
-  const { error } = await admin
-    .from('reports')
-    .update({
-      proof_url,
-      proof_note: note || null,
-      proof_submitted_at: new Date().toISOString(),
-      proof_status: 'submitted',
-      proof_reject_reason: null,
-    })
-    .eq('id', report.id);
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ ok: true });
-}));
-
 app.get('/api/signups', requireUser, h(async (req, res) => {
   const isAdmin = await isAdminToken(req.token);
   let q = admin.from('signups').select('*').order('created_at', { ascending: true });
@@ -613,9 +536,6 @@ app.post('/api/admin/verifications/:userId/review', requireAdmin, h(async (req, 
 
 app.patch('/api/admin/reports/:id/status', requireAdmin, h(async (req, res) => {
   const { status } = req.body || {};
-  if (status === 'resolved') {
-    return res.status(400).json({ error: 'A report becomes resolved only when you approve a volunteer’s proof photo.' });
-  }
   if (!['pending', 'review'].includes(status)) {
     return res.status(400).json({ error: 'Invalid status.' });
   }
@@ -633,93 +553,83 @@ app.patch('/api/admin/reports/:id/status', requireAdmin, h(async (req, res) => {
   res.json({ ok: true });
 }));
 
+
 app.delete('/api/admin/reports/:id', requireAdmin, h(async (req, res) => {
   const { error } = await admin.from('reports').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });
 }));
 
-app.get('/api/admin/volunteers', requireAdmin, h(async (req, res) => {
-  const { data, error } = await admin
-    .from('signups')
-    .select('user_id, name, email')
-    .eq('status', 'approved');
-  if (error) return res.status(500).json({ error: error.message });
-
-  const seen = new Map();
-  (data || []).forEach((s) => {
-    if (s.user_id && !seen.has(s.user_id)) seen.set(s.user_id, { user_id: s.user_id, name: s.name || s.email, email: s.email });
-  });
-  res.json({ rows: [...seen.values()] });
-}));
-
-app.post('/api/admin/reports/:id/assign', requireAdmin, h(async (req, res) => {
-  const volunteerId = str(req.body?.volunteerId, 60);
-  if (!volunteerId) return res.status(400).json({ error: 'Choose a volunteer.' });
-
-  const { count } = await admin
-    .from('signups')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', volunteerId)
-    .eq('status', 'approved');
-  if (!count) return res.status(400).json({ error: 'This user is not an approved volunteer.' });
+/* Admin: photo of the work in progress. Keeps the report in review. */
+app.post('/api/admin/reports/:id/wip-proof', requireAdmin, h(async (req, res) => {
+  const note = str(req.body?.note, 500);
 
   const { data: report, error: findError } = await admin
     .from('reports')
-    .select('status, timeline, proof_status')
+    .select('id, status')
+    .eq('id', req.params.id)
+    .single();
+  if (findError || !report) return res.status(404).json({ error: 'Report not found.' });
+  if (report.status !== 'review') return res.status(409).json({ error: 'Start work on this report first.' });
+
+  let url = '';
+  try {
+    url = await uploadPublic('report-images', req.body?.photo, 'wip/');
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+  if (!url) return res.status(400).json({ error: 'A photo of the work in progress (JPG, PNG, or WEBP) is required.' });
+
+  const { error } = await admin
+    .from('reports')
+    .update({ wip_proof_url: url, wip_proof_note: note || null, wip_proof_at: new Date().toISOString() })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, url });
+}));
+
+/* Admin: final photo. This is what resolves the report. */
+app.post('/api/admin/reports/:id/resolve', requireAdmin, h(async (req, res) => {
+  const note = str(req.body?.note, 500);
+
+  const { data: report, error: findError } = await admin
+    .from('reports')
+    .select('id, status, timeline, wip_proof_url')
     .eq('id', req.params.id)
     .single();
   if (findError || !report) return res.status(404).json({ error: 'Report not found.' });
   if (report.status === 'resolved') return res.status(409).json({ error: 'This report is already resolved.' });
-  if (['submitted', 'approved'].includes(report.proof_status)) {
-    return res.status(409).json({ error: 'A proof was already submitted. Approve or reject it first.' });
+  if (!report.wip_proof_url) return res.status(409).json({ error: 'Upload the work in progress photo first.' });
+
+  let url = '';
+  try {
+    url = await uploadPublic('report-images', req.body?.photo, 'resolved/');
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
   }
+  if (!url) return res.status(400).json({ error: 'A photo of the finished work (JPG, PNG, or WEBP) is required.' });
 
-  const now = new Date().toISOString();
-  const update = {
-    assigned_to: volunteerId,
-    assigned_at: now,
-    proof_status: 'none',
-    proof_url: null,
-    proof_note: null,
-    proof_submitted_at: null,
-    proof_reject_reason: null,
-  };
-  if (report.status === 'pending') {
-    update.status = 'review';
-    update.timeline = [...(Array.isArray(report.timeline) ? report.timeline : []), { status: 'review', at: now }];
-  }
+  const timeline = [...(Array.isArray(report.timeline) ? report.timeline : []), { status: 'resolved', at: new Date().toISOString() }];
 
-  const { error } = await admin.from('reports').update(update).eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ ok: true });
-}));
-
-app.post('/api/admin/reports/:id/proof', requireAdmin, h(async (req, res) => {
-  const decision = String(req.body?.decision || '');
-  const reason = str(req.body?.reason, 300);
-  if (!['approve', 'reject'].includes(decision)) return res.status(400).json({ error: 'Invalid decision.' });
-
-  const { data: report, error: findError } = await admin
+  const { error } = await admin
     .from('reports')
-    .select('status, timeline, proof_status')
-    .eq('id', req.params.id)
-    .single();
-  if (findError || !report) return res.status(404).json({ error: 'Report not found.' });
-  if (report.proof_status !== 'submitted') return res.status(409).json({ error: 'There is no proof waiting for review.' });
-
-  let update;
-  if (decision === 'approve') {
-    const timeline = [...(Array.isArray(report.timeline) ? report.timeline : []), { status: 'resolved', at: new Date().toISOString() }];
-    update = { proof_status: 'approved', status: 'resolved', timeline };
-  } else {
-    update = { proof_status: 'rejected', proof_reject_reason: reason || 'No reason given.' };
-  }
-
-  const { error } = await admin.from('reports').update(update).eq('id', req.params.id);
+    .update({
+      status: 'resolved',
+      proof_url: url,
+      proof_note: note || null,
+      proof_status: 'approved',
+      proof_submitted_at: new Date().toISOString(),
+      timeline,
+    })
+    .eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ ok: true });
+  res.json({ ok: true, url });
 }));
+
+
+
+
+
 
 app.patch('/api/admin/signups/:id', requireAdmin, h(async (req, res) => {
   const { status } = req.body || {};

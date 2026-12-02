@@ -32,16 +32,18 @@ export default function AdminVolunteers() {
             {list.map((s) => {
               const e = eventOf(s.eventId);
               return (
-                <article key={s.id} className="adm-row">
+                <article key={s.id} className="adm-row adm-row--nophoto">
                   <div className="adm-row__main">
-                    <strong>{s.name || s.email}</strong>
-                    <span>{s.email}</span>
-                    <p>{e ? `${e.title} · ${formatEventDate(e.date)} · ${e.time}` : 'Event removed'}</p>
+                    <h2 className="adm-row__title">{s.name || s.email}</h2>
+                    <span className="adm-row__meta">{s.email}</span>
+                    <p className="adm-row__summary">
+                      {e ? `${e.title} · ${formatEventDate(e.date)} · ${e.time}` : 'Event removed'}
+                    </p>
                   </div>
                   <div className="adm-row__actions">
                     <span className={`rbadge rbadge--${BADGE[s.status]}`}>{SIGNUP_STATUS[s.status].label}</span>
-                    <button type="button" className="cmap__btn cmap__btn--primary" disabled={s.status === 'approved'} onClick={() => setSignupStatus(s.id, 'approved')}>Approve</button>
-                    <button type="button" className="cmap__btn" disabled={s.status === 'rejected'} onClick={() => setSignupStatus(s.id, 'rejected')}>Reject</button>
+                    <button type="button" className="adm-btn adm-btn--primary" disabled={s.status === 'approved'} onClick={() => setSignupStatus(s.id, 'approved')}>Approve</button>
+                    <button type="button" className="adm-btn adm-btn--danger" disabled={s.status === 'rejected'} onClick={() => setSignupStatus(s.id, 'rejected')}>Reject</button>
                   </div>
                 </article>
               );

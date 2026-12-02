@@ -120,10 +120,10 @@ export default function AdminNews() {
             <div className="nimg">
               {form.image ? <img src={form.image} alt="Selected news" className="nimg__preview" /> : <p className="nimg__empty">{busy ? 'Uploading…' : 'No photo (optional)'}</p>}
               <div className="nimg__actions">
-                <button type="button" className="cmap__btn cmap__btn--primary" disabled={busy} onClick={() => fileRef.current.click()}>
+                <button type="button" className="adm-btn adm-btn--primary" disabled={busy} onClick={() => fileRef.current.click()}>
                   {form.image ? 'Change photo' : 'Upload photo'}
                 </button>
-                {form.image && <button type="button" className="cmap__btn" onClick={() => setForm({ ...form, image: '' })}>Remove</button>}
+                {form.image && <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setForm({ ...form, image: '' })}>Remove</button>}
               </div>
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickImage} />
             </div>
@@ -135,24 +135,26 @@ export default function AdminNews() {
 
             {msg.text && <p className={msg.bad ? 'rerr' : 'rtoast'} role="status">{msg.text}</p>}
             <button type="submit" className="rpt-publish" disabled={busy}>{editing ? 'Save Changes' : 'Post News'}</button>
-            {editing && <button type="button" className="cmap__btn" onClick={cancelEdit}>Cancel editing</button>}
+            {editing && <button type="button" className="adm-btn adm-btn--ghost" onClick={cancelEdit}>Cancel editing</button>}
           </form>
 
           <div className="adm-list">
             {rows.length === 0 && <p className="rempty">No news yet.</p>}
             {rows.map((n) => (
-              <article key={n.id} className="adm-row">
+              <article key={n.id} className={`adm-row ${n.image ? '' : 'adm-row--nophoto'}`.trim()}>
                 {n.image && <img src={n.image} alt="" className="adm-row__img" />}
                 <div className="adm-row__main">
-                  <strong>{n.title}</strong>
-                  <span>{NEWS_CATEGORIES[n.category]?.label || n.category} · {formatNewsDate(n.createdAt)} · {n.author}</span>
-                  <p>{n.summary}</p>
+                  <h2 className="adm-row__title">{n.title}</h2>
+                  <span className="adm-row__meta">
+                    {NEWS_CATEGORIES[n.category]?.label || n.category} · {formatNewsDate(n.createdAt)} · {n.author}
+                  </span>
+                  <p className="adm-row__summary">{n.summary}</p>
                 </div>
                 <div className="adm-row__actions">
                   <span className={`rbadge ${n.published ? 'rbadge--resolved' : 'rbadge--pending'}`}>{n.published ? 'Published' : 'Hidden'}</span>
-                  <button type="button" className="cmap__btn" onClick={() => startEdit(n)}>Edit</button>
-                  <button type="button" className="cmap__btn" onClick={() => togglePublished(n)}>{n.published ? 'Hide' : 'Publish'}</button>
-                  <button type="button" className="vlink vlink--cancel" onClick={() => remove(n)}>Delete</button>
+                  <button type="button" className="adm-btn adm-btn--ghost" onClick={() => startEdit(n)}>Edit</button>
+                  <button type="button" className="adm-btn adm-btn--ghost" onClick={() => togglePublished(n)}>{n.published ? 'Hide' : 'Publish'}</button>
+                  <button type="button" className="adm-btn adm-btn--danger" onClick={() => remove(n)}>Delete</button>
                 </div>
               </article>
             ))}
