@@ -11,7 +11,6 @@ import { areaStatus } from '../content';
 import { ALERT_LEVELS, useAlerts } from '../lib/alerts';
 import { formatDateTime } from '../lib/reports';
 
-const SEVERITY = { critical: 3, warning: 2, advisory: 1 };
 
 export default function Landing() {
   const { hash, state } = useLocation();
@@ -20,10 +19,10 @@ export default function Landing() {
   const alerts = useAlerts();
   const [alertOpen, setAlertOpen] = useState(false);
 
-  const activeAlert = useMemo(() => {
+    const activeAlert = useMemo(() => {
     const list = alerts
       .filter((a) => a.active)
-      .sort((a, b) => (SEVERITY[b.level] || 0) - (SEVERITY[a.level] || 0) || b.issuedAt.localeCompare(a.issuedAt));
+      .sort((a, b) => new Date(b.issuedAt) - new Date(a.issuedAt));
     const a = list[0];
     if (!a) return null;
     return {
