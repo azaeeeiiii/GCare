@@ -341,3 +341,64 @@
     font-size: 14px;
   }
 }
+
+/* ---------- Activity bucket label ---------- */
+.vcard__bucket {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- My Activities filter chips ---------- */
+.vchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+
+.vchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #cfd6e0;
+  border-radius: 999px;
+  background: #fff;
+  padding: 7px 14px;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vchip--on {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+}
+
+.vchip__count {
+  min-width: 18px;
+  border-radius: 999px;
+  background: #eef1f5;
+  padding: 1px 6px;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.vchip--on .vchip__count {
+  background: rgb(255 255 255 / 25%);
+  color: #fff;
+}
+
+@media (max-width: 560px) {
+  .vchip {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+}
