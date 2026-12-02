@@ -136,9 +136,8 @@ function ProfileSetup({ initialValues, onSaved }) {
             <option value="">Select your user type</option>
             <option value="Student">Student</option>
             <option value="Resident">Resident</option>
-            <option value="Worker">Worker</option>
-            <option value="Volunteer">Volunteer</option>
-            <option value="Other">Other</option>
+            <option value="Homeowner">Homeowner</option>
+            <option value="Barangay Authorities">Barangay Authorities</option>
           </select>
           <ChevronDown />
         </span>
