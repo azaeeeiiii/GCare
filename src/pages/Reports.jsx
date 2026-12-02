@@ -15,9 +15,22 @@ const TYPES = [
   ['advisory', 'Advisory'],
 ];
 
+const STATUSES = [
+  ['all', 'All statuses'],
+  ['pending', 'Pending'],
+  ['review', 'Work in Progress'],
+  ['resolved', 'Resolved'],
+];
+
 const BackArrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M20 12H5M11 6l-6 6 6 6" />
+  </svg>
+);
+
+const ChevronDown = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="rselect__chev" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
   </svg>
 );
 
@@ -35,18 +48,38 @@ export default function Reports() {
   const { news } = useNews();
   const [searchParams] = useSearchParams();
   const [type, setType] = useState(searchParams.get('tab') === 'advisory' ? 'advisory' : 'all');
+  const [status, setStatus] = useState('all');
   const targetId = searchParams.get('report');
 
   useEffect(() => {
     document.title = 'Community Reports – GCare';
   }, []);
 
-  const items = useMemo(() => reports.map(toFeedItem), [reports]);
-  const reportList = useMemo(() => items.filter((i) => type === 'all' || i.group === type), [items, type]);
+  /* Newest first. */
+  const items = useMemo(
+    () =>
+      reports
+        .map(toFeedItem)
+        .sort((a, b) => new Date(b.resolvedAt || b.createdAt) - new Date(a.resolvedAt || a.createdAt)),
+    [reports],
+  );
+
+  const reportList = useMemo(
+    () =>
+      items.filter(
+        (i) =>
+          (type === 'all' || i.group === type) &&
+          (status === 'all' || i.status === status),
+      ),
+    [items, type, status],
+  );
 
   /* Walk back to All so a report from a notification is always on screen. */
   useEffect(() => {
-    if (targetId) setType('all');
+    if (targetId) {
+      setType('all');
+      setStatus('all');
+    }
   }, [targetId]);
 
   /* A notification about a report lands here. */
@@ -86,7 +119,7 @@ export default function Reports() {
     return [...fromAlerts, ...fromNews].sort((a, b) => new Date(b.at) - new Date(a.at));
   }, [type, news, alerts]);
 
-  /* Count per filter, for the chip badges. */
+  /* Count per filter, for the chip badges. Counts ignore the status filter. */
   const counts = useMemo(() => {
     const c = { all: items.length, disaster: 0, risk: 0, advisory: news.length + alerts.length };
     items.forEach((i) => {
@@ -109,19 +142,38 @@ export default function Reports() {
             <h1 id="allTitle" className="rpt__title allrep__title">Community Reports</h1>
           </div>
 
-          <div className="rchips" role="group" aria-label="Filter by type">
-            {TYPES.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={type === id}
-                className={`rchip ${type === id ? 'rchip--on' : ''}`.trim()}
-                onClick={() => setType(id)}
-              >
-                {label}
-                <span className="rchip__count">{counts[id]}</span>
-              </button>
-            ))}
+          <div className="allrep__filters">
+            <div className="rchips" role="group" aria-label="Filter by type">
+              {TYPES.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={type === id}
+                  className={`rchip ${type === id ? 'rchip--on' : ''}`.trim()}
+                  onClick={() => setType(id)}
+                >
+                  {label}
+                  <span className="rchip__count">{counts[id]}</span>
+                </button>
+              ))}
+            </div>
+
+            {type !== 'advisory' && (
+              <label className="rselect" htmlFor="statusFilter">
+                <select
+                  id="statusFilter"
+                  className="rselect__input"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  aria-label="Filter by status"
+                >
+                  {STATUSES.map(([id, label]) => (
+                    <option key={id} value={id}>{label}</option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </label>
+            )}
           </div>
 
           {type === 'advisory' ? (
@@ -151,7 +203,7 @@ export default function Reports() {
                 <p className="rempty">No reports yet. Be the first to <Link to="/report">report an incident</Link>.</p>
               )}
               {!loading && !error && items.length > 0 && reportList.length === 0 && (
-                <p className="rempty">No reports here yet.</p>
+                <p className="rempty">No reports match these filters.</p>
               )}
               <div className="allrep__grid">
                 {reportList.map((item) => <ReportCard key={item.id} item={item} />)}
