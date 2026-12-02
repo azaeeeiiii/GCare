@@ -121,7 +121,7 @@ export default function PhotoField({ value, onChange, error }) {
 
   return (
     <div className="rfield rphoto">
-      <span className="auth-label">Photo <span className="rphoto__opt">(optional)</span></span>
+      <span className="auth-label">Photo <span className="rphoto__opt">(Required)</span></span>
 
       <div className={`rphoto__box ${error ? 'rphoto__box--invalid' : ''}`.trim()}>
         {value ? (

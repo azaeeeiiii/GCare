@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FeedHeader } from '../components/Header';
 import BottomNav from '../components/BottomNav';
-import Assignments from '../components/Assignments';
 import { useUser } from '../lib/auth';
 import { EVENTS, SIGNUP_STATUS, cancelSignup, eventOf, formatEventDate, signUp, slotsLeft, useSignups } from '../lib/volunteer';
 
@@ -10,9 +9,8 @@ import { EVENTS, SIGNUP_STATUS, cancelSignup, eventOf, formatEventDate, signUp, 
 const ic = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, width: 16, height: 16 };
 const PinIcon = () => <svg {...ic}><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
 
-function Tabs({ tab, setTab, user }) {
+function Tabs({ tab, setTab }) {
   const items = [['explore', 'Explore'], ['mine', 'My Activities']];
-  if (user) items.push(['reports', 'Reports']);
   return (
     <div className="vtabs" role="tablist">
       {items.map(([id, label]) => (
@@ -35,7 +33,7 @@ function Explore({ user, signups }) {
     <>
       <p className="vintro">Find opportunities to help your community.</p>
       <div className="vgrid">
-        {EVENTS.map((e) => {
+        {[...EVENTS].sort((a, b) => new Date(b.date) - new Date(a.date)).map((e) => {
           const left = slotsLeft(e, signups);
           const mine = mineByEvent.get(e.id);
           return (
@@ -68,12 +66,25 @@ function Explore({ user, signups }) {
 }
 
 function MyActivities({ user, signups, setTab, highlightId }) {
-  const mine = user ? signups.filter((s) => s.email === user.email) : [];
+const mine = useMemo(
+  () =>
+    user
+      ? signups
+          .filter((s) => s.email === user.email)
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      : [],
+  [signups, user],
+);
+
 
   useEffect(() => {
     if (!highlightId) return undefined;
     const t = setTimeout(() => {
-      document.getElementById(`signup-${highlightId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const el = document.getElementById(`signup-${highlightId}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('vcard--highlight');
+      setTimeout(() => el.classList.remove('vcard--highlight'), 2500);
     }, 100);
     return () => clearTimeout(t);
   }, [highlightId, mine.length]);
@@ -143,11 +154,9 @@ export default function Volunteer() {
         <section className="rpt" aria-label="Volunteer">
           <h1 className="rpt__title">Volunteer</h1>
 
-          <Tabs tab={tab} setTab={setTab} user={user} />
+          <Tabs tab={tab} setTab={setTab} />
           {tab === 'explore' && <Explore user={user} signups={signups} />}
-          {tab === 'mine' && <MyActivities user={user} signups={signups} setTab={setTab} />}
-          {tab === 'reports' && user && <Assignments />}
-          
+          {tab === 'mine' && <MyActivities user={user} signups={signups} setTab={setTab} highlightId={highlightId} />}
         </section>
       </main>
       <BottomNav />
