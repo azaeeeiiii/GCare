@@ -320,3 +320,38 @@
     display: none;
   }
 }
+/* ---------- Notification tools: Clear all + Close ---------- */
+.profile-notifications-modal__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.profile-notifications-modal__clear {
+  border: 1px solid #d5dce6;
+  border-radius: 999px;
+  background: #fff;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.profile-notifications-modal__clear:hover {
+  border-color: var(--navy);
+  background: #f6f9fd;
+}
+
+/* A notification is a button now, so strip the browser default look. */
+.profile-notification {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}

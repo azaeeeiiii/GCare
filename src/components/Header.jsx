@@ -196,7 +196,6 @@ export function FeedHeader({ user }) {
       .sort((a, b) => new Date(b.resolvedAt || b.createdAt) - new Date(a.resolvedAt || a.createdAt))
       .slice(0, MAX_NEW_REPORTS);
 
-
     recentReports.forEach((r, i) => {
       out.push({
         id: `report-${r.id}`,
@@ -239,15 +238,35 @@ export function FeedHeader({ user }) {
 
   const unreadCount = notifications.filter((n) => !seen.has(n.id)).length;
 
-  /* Mark one as read when the user actually opens it. */
+  /* Save to localStorage first, then update state. Writing first means the
+     count survives even when the link navigates away in the same tick. */
   function markSeen(id) {
     const next = new Set(seen);
     next.add(id);
-    setSeen(next);
     try {
       localStorage.setItem(seenKey, JSON.stringify([...next]));
     } catch {
     }
+    setSeen(next);
+  }
+
+  /* Clear all: mark every notification as read in one go. They stay in the
+     list — only the unread count resets. */
+  function markAllSeen() {
+    const next = new Set(notifications.map((n) => n.id));
+    try {
+      localStorage.setItem(seenKey, JSON.stringify([...next]));
+    } catch {
+    }
+    setSeen(next);
+  }
+
+  /* A notification is a button, not a link: mark it seen before navigating,
+     or the write never happens. */
+  function openNotification(n) {
+    markSeen(n.id);
+    setOpen(false);
+    navigate(n.to);
   }
 
   return (
@@ -292,18 +311,36 @@ export function FeedHeader({ user }) {
             <h2 id="notificationsTitle">Notifications</h2>
             <p>Tap a notification to see the details.</p>
           </div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="profile-notifications-modal__close">&times;</button>
+          <div className="profile-notifications-modal__tools">
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                className="profile-notifications-modal__clear"
+                onClick={markAllSeen}
+              >
+                Clear all
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+              className="profile-notifications-modal__close"
+            >
+              &times;
+            </button>
+          </div>
         </header>
         <div className="profile-notifications-modal__body">
           {notifications.length === 0 ? (
             <p className="profile-notifications-empty">You don't have any notifications yet.</p>
           ) : (
             notifications.map((n) => (
-              <Link
+              <button
                 key={n.id}
-                to={n.to}
+                type="button"
                 className={`profile-notification ${seen.has(n.id) ? '' : 'profile-notification--unread'}`.trim()}
-                onClick={() => { markSeen(n.id); setOpen(false); }}
+                onClick={() => openNotification(n)}
               >
                 <span className="profile-notification__dot" style={{ backgroundColor: n.tone }} />
                 <span className="profile-notification__text">
@@ -311,7 +348,7 @@ export function FeedHeader({ user }) {
                   <span>{n.text}</span>
                   <time>{formatDateTime(n.at)}</time>
                 </span>
-              </Link>
+              </button>
             ))
           )}
         </div>
