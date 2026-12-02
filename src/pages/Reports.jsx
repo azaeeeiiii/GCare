@@ -35,6 +35,7 @@ export default function Reports() {
   const { news } = useNews();
   const [searchParams] = useSearchParams();
   const [type, setType] = useState(searchParams.get('tab') === 'advisory' ? 'advisory' : 'all');
+  const targetId = searchParams.get('report');
 
   useEffect(() => {
     document.title = 'Community Reports – GCare';
@@ -42,6 +43,24 @@ export default function Reports() {
 
   const items = useMemo(() => reports.map(toFeedItem), [reports]);
   const reportList = useMemo(() => items.filter((i) => type === 'all' || i.group === type), [items, type]);
+
+  /* Walk back to All so a report from a notification is always on screen. */
+  useEffect(() => {
+    if (targetId) setType('all');
+  }, [targetId]);
+
+  /* A notification about a report lands here. */
+  useEffect(() => {
+    if (!targetId || loading) return undefined;
+    const t = setTimeout(() => {
+      const el = document.getElementById(`card-${targetId}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash-target');
+      setTimeout(() => el.classList.remove('flash-target'), 2500);
+    }, 200);
+    return () => clearTimeout(t);
+  }, [targetId, loading, reportList.length]);
 
   // Advisory tab: admin announcements and alerts, newest first.
   const advisories = useMemo(() => {
@@ -67,6 +86,16 @@ export default function Reports() {
     return [...fromAlerts, ...fromNews].sort((a, b) => new Date(b.at) - new Date(a.at));
   }, [type, news, alerts]);
 
+  /* Count per filter, for the chip badges. */
+  const counts = useMemo(() => {
+    const c = { all: items.length, disaster: 0, risk: 0, advisory: news.length + alerts.length };
+    items.forEach((i) => {
+      if (i.group === 'disaster') c.disaster += 1;
+      else if (i.group === 'risk') c.risk += 1;
+    });
+    return c;
+  }, [items, news.length, alerts.length]);
+
   return (
     <div className="feed">
       <FeedHeader user={user} />
@@ -90,6 +119,7 @@ export default function Reports() {
                 onClick={() => setType(id)}
               >
                 {label}
+                <span className="rchip__count">{counts[id]}</span>
               </button>
             ))}
           </div>

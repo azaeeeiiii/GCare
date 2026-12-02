@@ -278,3 +278,34 @@
     padding-right: 38px;
   }
 }
+
+/* ---------- Filter chip with a count badge ---------- */
+.rchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rchip__count {
+  min-width: 20px;
+  border-radius: 999px;
+  background: #eef1f5;
+  padding: 1px 7px;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.rchip--on .rchip__count {
+  background: rgb(255 255 255 / 25%);
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .rchip__count {
+    min-width: 18px;
+    padding: 1px 6px;
+    font-size: 10.5px;
+  }
+}
