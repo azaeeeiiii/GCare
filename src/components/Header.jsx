@@ -17,6 +17,10 @@ import { ArrowLeft, btn, useDialog, useGoBack } from './ui';
 const NEW_REPORT_DAYS = 7;
 const MAX_NEW_REPORTS = 20;
 
+// The Feed shows only the newest few, so a report inside that window can land
+// there. Anything older has no card on the Feed and goes to Community Reports.
+const FEED_REPORT_COUNT = 6;
+
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="GCare home">
@@ -189,16 +193,18 @@ export function FeedHeader({ user }) {
         const rt = r.resolvedAt ? new Date(r.resolvedAt).getTime() : 0;
         return t > cutoff || rt > cutoff;
       })
+      .sort((a, b) => new Date(b.resolvedAt || b.createdAt) - new Date(a.resolvedAt || a.createdAt))
       .slice(0, MAX_NEW_REPORTS);
 
-    recentReports.forEach((r) => {
+
+    recentReports.forEach((r, i) => {
       out.push({
         id: `report-${r.id}`,
         tone: r.status === 'resolved' ? '#1f7a3e' : '#c2570c',
         title: r.title,
         text: `${STATUS[r.status]?.label || r.status} · ${r.location}`,
         at: r.resolvedAt || r.createdAt,
-        to: r.mine ? `/reports?report=${r.id}` : `/feed?report=${r.id}`,
+        to: i < FEED_REPORT_COUNT ? `/feed?report=${r.id}` : `/reports?report=${r.id}`,
       });
     });
 

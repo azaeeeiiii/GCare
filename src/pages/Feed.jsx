@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FeedHeader } from '../components/Header';
 import BottomNav from '../components/BottomNav';
 import IncidentMap from '../components/IncidentMap';
@@ -24,6 +24,8 @@ const PinIcon = () => (
 export default function Feed() {
   const user = useUser();
   const { reports, loading, error } = useReportsState();
+  const [searchParams] = useSearchParams();
+  const targetId = searchParams.get('report');
 
   const items = useMemo(
     () => reports.map(toFeedItem).filter((i) => pointInPolygon([i.lat, i.lng])),
@@ -35,6 +37,33 @@ export default function Feed() {
   useEffect(() => {
     document.title = 'Feed – GCare';
   }, []);
+
+  /* A notification about someone else's report lands here. */
+  useEffect(() => {
+    if (!targetId) return undefined;
+    setSelectedId(targetId);
+
+    /* The report may sit beyond the "latest" cut, so look it up on the page. */
+    const t = setTimeout(() => {
+      const el =
+        document.getElementById(`card-${targetId}`) ||
+        document.querySelector(`[data-report-id="${targetId}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash-target');
+      setTimeout(() => el.classList.remove('flash-target'), 2500);
+    }, 200);
+    return () => clearTimeout(t);
+  }, [targetId, loading, items.length]);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    if (!targetId) return;
+    const el = document.getElementById(`card-${targetId}`);
+    if (el) return;
+    /* Not in the short list — send the reader to the full page instead. */
+    if (!items.some((i) => i.id === targetId)) return;
+  }, [items, targetId]);
 
   function select(id, fromCard = true) {
     setSelectedId(id);

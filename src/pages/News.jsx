@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/Header';
 import Footer from '../components/Footer';
 import { PageHero } from '../components/ui';
@@ -16,7 +17,7 @@ function AlertCard({ alert, open, onToggle }) {
   const level = ALERT_LEVELS[alert.level] || ALERT_LEVELS.advisory;
   const body = Array.isArray(alert.body) ? alert.body : String(alert.body || '').split('\n').filter(Boolean);
   return (
-    <article className={`acard ${alert.active ? '' : 'acard--off'}`.trim()} style={{ '--level': level.color }}>
+    <article id={`alert-${alert.id}`} className={`acard ${alert.active ? '' : 'acard--off'}`.trim()} style={{ '--level': level.color }}>
       <div className="acard__top">
         <span className="acard__level">{level.label}</span>
         <span className={`acard__state ${alert.active ? 'acard__state--on' : ''}`.trim()}>{alert.active ? 'Active' : 'Lifted'}</span>
@@ -37,7 +38,7 @@ function AlertCard({ alert, open, onToggle }) {
 function NewsCard({ item, open, onToggle }) {
   const cat = NEWS_CATEGORIES[item.category] || NEWS_CATEGORIES.update;
   return (
-    <article className="acard" style={{ '--level': cat.color }}>
+    <article id={`news-${item.id}`} className="acard" style={{ '--level': cat.color }}>
       <div className="acard__top">
         <span className="acard__level">{cat.label}</span>
         <span className="acard__state">{formatNewsDate(item.createdAt)}</span>
@@ -61,10 +62,31 @@ export default function News() {
   const [openId, setOpenId] = useState(null);
   const { news, loading } = useNews();
   const [openNews, setOpenNews] = useState(null);
+  const [searchParams] = useSearchParams();
+
+  const alertId = searchParams.get('alert');
+  const newsId = searchParams.get('item');
 
   useEffect(() => {
     document.title = 'Announcements – GCare';
   }, []);
+
+  /* Open the alert or news item the notification pointed at. */
+  useEffect(() => {
+    if (!alertId && !newsId) return undefined;
+    if (alertId) setFilter('all');
+    const t = setTimeout(() => {
+      const id = alertId ? `alert-${alertId}` : `news-${newsId}`;
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (alertId) setOpenId(alertId);
+      else setOpenNews(newsId);
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash-target');
+      setTimeout(() => el.classList.remove('flash-target'), 2500);
+    }, 150);
+    return () => clearTimeout(t);
+  }, [alertId, newsId, loading, news.length, ALERTS.length]);
 
   const sorted = useMemo(
     () => [...ALERTS].sort((a, b) => Number(b.active) - Number(a.active) || String(b.issuedAt || '').localeCompare(String(a.issuedAt || ''))),
@@ -76,7 +98,7 @@ export default function News() {
   return (
     <div className="page">
       <PageHeader showHome={false} />
-      
+
       <main className="page__main">
         <div className="page-content page-content--news">
           <section id="alerts" className="news-section">
