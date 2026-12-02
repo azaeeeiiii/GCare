@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { supabase } from './supabase';
 import { api } from './http';
 
+
 export const SIGNUP_STATUS = {
   pending: { label: 'Pending', note: 'Waiting for the admin to confirm your slot.' },
   approved: { label: 'Approved', note: 'You are confirmed. See you there!' },
