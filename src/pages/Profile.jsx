@@ -6,7 +6,7 @@ import NotificationModal from '../components/NotificationModal';
 import ConfirmModal from '../components/ConfirmModal';
 import IdVerification from '../components/IdVerification';
 import { MyVerifiedBadge } from '../components/VerifiedBadge';
-import { deleteAccount, logOut, updateAvatar, updateEmail, updatePassword, updateProfile, useUser } from '../lib/auth';
+import { deleteAccount, logOut, titleCase, updateAvatar, updateEmail, updatePassword, updateProfile, useUser } from '../lib/auth';
 import { STATUS, formatDateTime, useReportsState } from '../lib/reports';
 import { useNotificationPrefs } from '../lib/notificationPrefs';
 
@@ -339,7 +339,7 @@ export default function Profile() {
         <section className="profile-card profile-card--identity">
           <div className="profile-identity">
             <Avatar image={avatar} onUpload={uploadAvatar} />
-            <div><h1>{user.name}<MyVerifiedBadge size={26} /></h1><p className="profile-email">{user.email}</p></div>
+            <div><h1>{titleCase(user.name)}<MyVerifiedBadge size={26} /></h1><p className="profile-email">{user.email}</p></div>
           </div>
           {avatarMessage && <p className="profile-form-message" role="status">{avatarMessage}</p>}
           {editingProfile || !user.userType || !user.location ? (
