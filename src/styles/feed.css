@@ -101,7 +101,7 @@
   gap: 12px;
   border-radius: 16px;
   background-color: var(--card);
-  padding: 10px 10px 10px 10px;
+  padding: 10px;
   box-shadow: 0 2px 8px rgb(27 36 55 / 0.12);
 }
 
@@ -398,11 +398,13 @@
   }
 }
 
-/* ---------- Tablet / phone: stack the panels ---------- */
+/* ---------- Tablet: stack the panels ---------- */
 @media (max-width: 860px) {
   .feed__main {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
+    gap: 12px;
+    padding: 12px;
   }
 
   .feed-news__list {
@@ -410,7 +412,7 @@
   }
 
   .cmap {
-    min-height: 520px;
+    min-height: 420px;
   }
 
   .site-header {
@@ -418,19 +420,116 @@
     padding-right: 12px;
   }
 
+  .feed-panel {
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .feed-panel__title {
+    font-size: 20px;
+  }
 }
 
-@media (max-width: 480px) {
+/* ---------- Phone ---------- */
+@media (max-width: 560px) {
+  .feed__main {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .feed-panel {
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  .feed-panel__title {
+    font-size: 18px;
+  }
+
+  .feed-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .cmap {
+    min-height: 340px;
+  }
+
+  .cmap__search {
+    gap: 4px;
+  }
+
+  .cmap__input {
+    flex: 1 1 120px;
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+
+  .cmap__search-btn,
+  .cmap__locate {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+
+  .cmap__sheet {
+    width: calc(100% - 20px);
+    left: 10px;
+    font-size: 12.5px;
+  }
+
   .news-card {
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 10px;
+    border-radius: 14px;
+    padding: 9px;
   }
 
   .news-card__img {
-    width: 88px;
+    width: 84px;
+    min-height: 84px;
+  }
+
+  .news-card__body {
+    padding-right: 34px;
   }
 
   .news-card__title {
-    font-size: 16px;
+    font-size: 15.5px;
+  }
+
+  .news-card__text {
+    font-size: 12px;
+  }
+
+  .news-card__go {
+    width: 28px;
+    height: 28px;
+    right: 9px;
+    bottom: 9px;
+  }
+
+  .feed-nav__item {
+    font-size: 11px;
+  }
+}
+
+/* ---------- Small phone ---------- */
+@media (max-width: 380px) {
+  .feed-panel__title {
+    font-size: 17px;
+  }
+
+  .cmap {
+    min-height: 300px;
+  }
+
+  .news-card__title {
+    font-size: 15px;
+  }
+
+  .feed-nav__icon--img {
+    width: 26px;
+    height: 20px;
   }
 }
 
@@ -482,6 +581,7 @@
   font-size: 12px;
   color: var(--muted);
 }
+
 .feed-filters {
   display: flex;
   flex-wrap: wrap;

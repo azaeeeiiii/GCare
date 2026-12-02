@@ -166,16 +166,6 @@
   font-size: 13.5px;
 }
 
-/* ---------- Phones ---------- */
-@media (max-width: 700px) {
-  .allrep__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .allrep__grid .news-card__img {
-    height: 180px;
-  }
-}
 .allrep__grid .news-card--notice {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -184,4 +174,107 @@
 
 .allrep__grid .news-card--notice .news-card__body {
   padding-right: 0;
+}
+
+/* ---------- Wide desktop: three columns ---------- */
+@media (min-width: 1100px) {
+  .allrep__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Tablet portrait / large phone ---------- */
+@media (max-width: 900px) {
+  .allrep__bar {
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+
+  .allrep__title {
+    font-size: 24px;
+  }
+
+  .rchip {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
+  .allrep__grid {
+    gap: 14px;
+  }
+
+  .allrep__grid .news-card__img {
+    height: 180px;
+  }
+
+  .allrep__grid .news-card__title {
+    font-size: 18px;
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 700px) {
+  .allrep__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .allrep__grid .news-card__img {
+    height: 190px;
+  }
+
+  .allrep__grid .news-card__title {
+    font-size: 17px;
+  }
+
+  .allrep__grid .news-card__text {
+    font-size: 13px;
+  }
+}
+
+/* ---------- Small phone ---------- */
+@media (max-width: 480px) {
+  .allrep__bar {
+    gap: 8px;
+  }
+
+  .allrep__back {
+    width: 34px;
+    height: 34px;
+  }
+
+  .allrep__back svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .allrep__title {
+    font-size: 21px;
+  }
+
+  .rchips {
+    gap: 6px;
+  }
+
+  .rchip {
+    padding: 6px 12px;
+    font-size: 12.5px;
+  }
+
+  .allrep__grid {
+    gap: 10px;
+  }
+
+  .allrep__grid .news-card {
+    padding: 8px;
+  }
+
+  .allrep__grid .news-card__img {
+    height: 168px;
+  }
+
+  .allrep__grid .news-card__body {
+    padding-right: 38px;
+  }
 }
