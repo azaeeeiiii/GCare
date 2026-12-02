@@ -425,3 +425,13 @@
     transition-property: none;
   }
 }
+
+/* The eye turns gold while the password is showing */
+.auth-eye[aria-pressed='true'] {
+  color: #f5b800;
+}
+
+.auth-eye[aria-pressed='true']:hover {
+  background: #fdf5dd;
+  color: #d9a200;
+}

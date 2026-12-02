@@ -151,6 +151,7 @@ function PassInput({
         type="button"
         onClick={onToggle}
         aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
         className="auth-eye"
       >
         <EyeIcon on={shown} />

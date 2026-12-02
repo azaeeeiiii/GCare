@@ -34,6 +34,53 @@ const TrashIcon = () => <svg {...iconProps}><path d="M4 7h16M9 7V5h6v2M6 7l1 13h
 const SignOutIcon = () => <svg {...iconProps}><path d="M15 12H3M7 8l-4 4 4 4M11 4h8v16h-8" /></svg>;
 const ChevronDown = () => <svg {...iconProps}><path d="m6 9 6 6 6-6" /></svg>;
 
+/* Eye open and eye off, for the password fields. */
+const EyeIcon = () => (
+  <svg {...iconProps}>
+    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+const EyeOffIcon = () => (
+  <svg {...iconProps}>
+    <path d="M3 3l18 18" />
+    <path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.4 0 10 6 10 6a17.6 17.6 0 0 1-3.1 3.7" />
+    <path d="M6.2 6.7A17.4 17.4 0 0 0 2 11s3.6 6 10 6a10.6 10.6 0 0 0 4-.8" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  </svg>
+);
+
+const MIN_PASSWORD = 8;
+
+/* One password field with a show / hide eye. */
+function PasswordInput({ id, label, value, onChange, autoComplete = 'new-password' }) {
+  const [show, setShow] = useState(false);
+  return (
+    <label htmlFor={id}>
+      {label}
+      <span className="profile-password__wrap">
+        <input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+        />
+        <button
+          type="button"
+          className="profile-password__eye"
+          onClick={() => setShow((s) => !s)}
+          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-pressed={show}
+          title={show ? 'Hide password' : 'Show password'}
+        >
+          {show ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+      </span>
+    </label>
+  );
+}
+
 const NAV = [
   { to: '/feed', label: 'Feed', icon: <FeedIcon /> },
   { to: '/report', label: 'Report', icon: <ReportIcon /> },
@@ -115,8 +162,15 @@ function PasswordEditor({ onDone }) {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const tooShort = values.next.length > 0 && values.next.length < MIN_PASSWORD;
+  const mismatch = values.confirm.length > 0 && values.next !== values.confirm;
+  const canSave = !saving && values.current && values.next.length >= MIN_PASSWORD && values.next === values.confirm;
+
   async function save(e) {
     e.preventDefault();
+    if (values.next.length < MIN_PASSWORD) {
+      return setMessage(`Password must be at least ${MIN_PASSWORD} characters.`);
+    }
     if (values.next !== values.confirm) return setMessage('The new passwords do not match.');
     setSaving(true);
     setMessage('');
@@ -128,13 +182,40 @@ function PasswordEditor({ onDone }) {
 
   return (
     <form className="profile-password" onSubmit={save}>
-      <label>Current password<input type="password" value={values.current} onChange={(e) => setValues({ ...values, current: e.target.value })} autoComplete="current-password" required /></label>
-      <label>New password<input type="password" value={values.next} onChange={(e) => setValues({ ...values, next: e.target.value })} autoComplete="new-password" required /></label>
-      <label>Confirm new password<input type="password" value={values.confirm} onChange={(e) => setValues({ ...values, confirm: e.target.value })} autoComplete="new-password" required /></label>
+      <PasswordInput
+        id="pwCurrent"
+        label="Current password"
+        value={values.current}
+        onChange={(e) => setValues({ ...values, current: e.target.value })}
+        autoComplete="current-password"
+      />
+
+      <PasswordInput
+        id="pwNext"
+        label="New password"
+        value={values.next}
+        onChange={(e) => setValues({ ...values, next: e.target.value })}
+      />
+      <p className={`profile-hint ${tooShort ? 'profile-hint--bad' : ''}`.trim()}>
+        {tooShort
+          ? `At least ${MIN_PASSWORD} characters (${values.next.length} so far).`
+          : `Use at least ${MIN_PASSWORD} characters.`}
+      </p>
+
+      <PasswordInput
+        id="pwConfirm"
+        label="Confirm new password"
+        value={values.confirm}
+        onChange={(e) => setValues({ ...values, confirm: e.target.value })}
+      />
+      {mismatch && <p className="profile-hint profile-hint--bad">The new passwords do not match.</p>}
+
       {message && <p className="profile-form-message" role="status">{message}</p>}
       <div className="profile-password__actions">
         <button type="button" className="profile-button profile-button--quiet" onClick={onDone}>Cancel</button>
-        <button type="submit" className="profile-button" disabled={saving}>{saving ? 'Saving…' : 'Save Password'}</button>
+        <button type="submit" className="profile-button" disabled={!canSave}>
+          {saving ? 'Saving…' : 'Save Password'}
+        </button>
       </div>
     </form>
   );

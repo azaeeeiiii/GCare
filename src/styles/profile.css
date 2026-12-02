@@ -536,3 +536,59 @@
   box-shadow: 0 0 0 3px rgb(27 36 55 / 0.12);
 }
 
+/* ---------- Password field with eye ---------- */
+.profile-password__wrap {
+  position: relative;
+  display: block;
+}
+
+.profile-password__wrap input {
+  padding-right: 46px;
+}
+
+.profile-password__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.profile-password__eye svg {
+  width: 19px;
+  height: 19px;
+}
+
+.profile-password__eye:hover {
+  background: #eef1f5;
+  color: var(--navy);
+}
+
+.profile-hint {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.profile-hint--bad {
+  color: #a00000;
+  font-weight: 600;
+}
+
+/* The eye turns gold while the password is showing */
+.profile-password__eye[aria-pressed='true'] {
+  color: #f5b800;
+}
+
+.profile-password__eye[aria-pressed='true']:hover {
+  background: #fdf5dd;
+  color: #d9a200;
+}
