@@ -635,3 +635,75 @@
   width: 18px;
   height: 18px;
 }
+
+/* ---------- Admin "More": drop-up panel ---------- */
+.feed-nav__item--on {
+  color: var(--danger);
+}
+
+.feed-more {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + 8px);
+  z-index: 2100;
+  display: flex;
+  min-width: 190px;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid #e3e6ec;
+  border-radius: 14px;
+  background-color: #fff;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgb(27 36 55 / 0.22);
+  animation: pop .16s ease-out;
+}
+
+.feed-more__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.feed-more__item:hover {
+  background-color: #f2f5f9;
+}
+
+.feed-more__item[aria-current='page'] {
+  background-color: #eef1f5;
+  color: var(--danger);
+}
+
+.feed-more__item .feed-nav__icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.feed-more__item .feed-nav__icon--img {
+  width: 22px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* The nav itself needs to be the anchor for the drop-up. */
+.feed-nav {
+  position: sticky;
+}
+
+@media (max-width: 560px) {
+  .feed-more {
+    right: 6px;
+    min-width: 170px;
+  }
+
+  .feed-more__item {
+    padding: 9px 10px;
+    font-size: 13.5px;
+  }
+}
