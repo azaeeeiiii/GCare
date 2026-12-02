@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FeedHeader } from '../components/Header';
 import BottomNav from '../components/BottomNav';
+import { confirmDialog } from '../components/Dialog';
 import { useUser } from '../lib/auth';
 import {
   NEWS_CATEGORIES, fetchAllNews, uploadNewsImage, deleteNewsImage, formatNewsDate,
@@ -91,7 +92,13 @@ export default function AdminNews() {
   }
 
   async function remove(n) {
-    if (!window.confirm(`Delete "${n.title}"?\n\nThis cannot be undone.`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete this news?',
+      message: `"${n.title}" will be permanently deleted. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     const { error } = await removeNews(n.id);
     if (error) return say(error.message, true);
     await deleteNewsImage(n.image);

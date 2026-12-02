@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FeedHeader } from '../components/Header';
 import BottomNav from '../components/BottomNav';
+import { confirmDialog } from '../components/Dialog';
 import { useUser } from '../lib/auth';
 import { ALERT_LEVELS, createAlert, fetchAllAlerts, removeAlert, setAlertActive } from '../lib/alerts';
 import { formatDateTime } from '../lib/reports';
@@ -36,14 +37,25 @@ export default function AdminAlerts() {
 
   async function toggle(a) {
     const next = !a.active;
-    if (!window.confirm(`${next ? 'Reactivate' : 'Lift'} "${a.title}"?`)) return;
+    const ok = await confirmDialog({
+      title: `${next ? 'Reactivate' : 'Lift'} this alert?`,
+      message: `"${a.title}"`,
+      confirmLabel: next ? 'Reactivate' : 'Lift',
+    });
+    if (!ok) return;
     const { error } = await setAlertActive(a.id, next);
     if (error) return setMsg(error.message);
     load();
   }
 
   async function remove(a) {
-    if (!window.confirm(`Delete "${a.title}"?\n\nThis cannot be undone.`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete this alert?',
+      message: `"${a.title}" will be permanently deleted. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     const { error } = await removeAlert(a.id);
     if (error) return setMsg(error.message);
     load();

@@ -8,6 +8,7 @@ import Reports from './pages/Reports';
 import Volunteer from './pages/Volunteer';
 import Admin from './pages/Admin';
 import ChatWidget from './components/ChatWidget';
+import DialogHost from './components/Dialog';
 import AdminVolunteers from './pages/AdminVolunteers';
 import AdminAlerts from './pages/AdminAlerts';
 import AdminEvents from './pages/AdminEvents';
@@ -21,6 +22,7 @@ import Profile from './pages/Profile';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import ErrorBoundary from './components/ErrorBoundary';
+import BackToTop from './components/BackToTop';
 
 function ScrollToHash() {
   const { pathname, hash } = useLocation();
@@ -110,6 +112,8 @@ export default function App() {
       </Routes>
       </ErrorBoundary>
       <ChatWidget />
+      <BackToTop/>
+      <DialogHost />
     </>
   );
 }

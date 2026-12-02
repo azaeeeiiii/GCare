@@ -344,3 +344,81 @@
   min-width: 140px;
   align-self: flex-start;
 }
+/* ---------- Custom dialog ---------- */
+.dlg {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.dlg__box {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 16px;
+  background: #fff;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+
+.dlg__title {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.dlg__msg {
+  margin: 0 0 16px;
+  color: #4a5468;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.dlg__input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 16px;
+  border: 1px solid #d5dce6;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.dlg__input:focus {
+  border-color: var(--navy);
+  outline: none;
+}
+
+.dlg__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dlg__btn {
+  min-height: 38px;
+  min-width: 96px;
+  border: 1px solid #d5dce6;
+  border-radius: 10px;
+  background: #fff;
+  padding: 9px 16px;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dlg__btn--primary { 
+  border-color: var(--navy); background: var(--navy); color: #fff; 
+}
+.dlg__btn--danger { 
+  border-color: #b42318; background: #b42318; color: #fff; 
+}

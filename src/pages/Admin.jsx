@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FeedHeader } from '../components/Header';
 import BottomNav from '../components/BottomNav';
+import { confirmDialog } from '../components/Dialog';
 import { useUser } from '../lib/auth';
 import {
   STATUS,
@@ -75,8 +76,14 @@ export default function Admin() {
     document.title = 'Admin – GCare';
   }, []);
 
-  function remove(r) {
-    if (!window.confirm(`Delete "${r.title}"?\n\nThis cannot be undone.`)) return;
+  async function remove(r) {
+    const ok = await confirmDialog({
+      title: 'Delete this report?',
+      message: `"${r.title}" will be permanently deleted. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     deleteReport(r.id);
   }
 
@@ -86,7 +93,7 @@ export default function Admin() {
       <main className="feed__main rpt-main">
         <section className="rpt" aria-label="Admin">
           <h1 className="rpt__title">Admin: Reports</h1>
-          <p className="rpt__sub">Press Start work when you begin. Upload a photo of the work in progress, then upload the final photo to mark the report Resolved.</p>
+          <p className="rpt__sub">Upload a photo of the work in progress, then upload the final photo to mark the report Resolved.</p>
 
           <div className="adm-list">
             {loading && <p className="rempty">Loading reports…</p>}
