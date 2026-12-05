@@ -37,9 +37,7 @@ When a flood, fire, power outage, or road hazard happens in a small community, i
 | User | What they do in GCare |
 | --- | --- |
 | **Residents** | Read alerts and news, report incidents, track their reports, ask the assistant, verify their ID, sign up for volunteer events |
-| **Volunteers** | Residents who sign up for volunteer events. An admin approves or rejects each sign-up |
 | **Admins** (barangay officials / community officers) | Review and resolve reports, post alerts, news and events, approve volunteer sign-ups and ID verifications, read contact messages |
-| **Visitors** | Browse the landing page, news, volunteer events, about, and contact pages without an account |
 
 ## 🚀 Getting Started
 
@@ -222,20 +220,6 @@ gcare/
 - **Report visibility:** volunteer proof details and assignment fields are removed from report data before it is sent to non-admin users.
 - **Assistant guardrails:** hotline numbers and emergency guides come from fixed lists in the app, and admin-only summaries are never shown to non-admin users.
 - **Legal pages:** see Terms (`/terms`) and Privacy (`/privacy`) in the app.
-
-## ⚠️ Known Limitations
-
-- **Limited to Golden Country Homes.** The map picker only accepts pins inside the boundary, but this check runs in the browser only. The server checks that coordinates are numbers, not that they fall inside the area.
-- **Not an emergency service.** It does not contact responders automatically.
-- **Volunteer report handling is not connected yet.** `src/components/Assignments.jsx` (claim a report, upload proof within 24 hours) is not used by any page, its helper functions (`claimReport`, `submitProof`) do not exist, and the server has no endpoints to claim, submit, or review volunteer proof. Today, volunteering means event sign-ups, and admins add the work-in-progress and final photos themselves.
-- **The API address is hard-coded** for local development in `src/lib/http.js` and must be changed before deployment.
-- **The server's fallback CORS origin is malformed.** If `CLIENT_ORIGINS` is missing, the default in `server/index.js` is a Markdown link instead of a plain URL, so always set `CLIENT_ORIGINS`. `CLIENT_ORIGIN` is read but not used for CORS.
-- **Alerts are shown in the app only.** There is no SMS, email, or push delivery, and notification preferences are saved in the browser (`localStorage`), not in the database.
-- **The assistant needs a working Groq key and internet access,** and its answers are only as current as the data in the database. Emergency detection, guides, and hotlines work without it.
-- **Offline mode only caches the app shell.** Reporting and live data need a connection, and the service worker is only registered in production builds.
-- **The service worker and `index.html` reference `/manifest.json`,** which is not included yet, so the app is not fully installable.
-- **Only the `contact_messages` migration is included.** The rest of the database schema must be set up in Supabase.
-- **No automated tests yet.**
 
 ## 🔮 Future Enhancements
 
