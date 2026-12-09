@@ -1,8 +1,11 @@
+
 import { supabase } from './supabase';
 
-// Local dev: talk to the Express API directly, so Vite's dev proxy is not used.
-// Later, when you deploy, change this to your API's real URL.
-const BASE = 'http://localhost:3001';
+// Use the deployed backend URL when configured.
+// Otherwise, use the local backend during development.
+const BASE = (
+  import.meta.env.VITE_API_URL || 'http://localhost:3001'
+).replace(/\/$/, '');
 
 export async function api(path, options = {}) {
   const { data } = await supabase.auth.getSession();
@@ -18,7 +21,10 @@ export async function api(path, options = {}) {
   });
 
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.detail || body.error || 'Request failed.');
-  return body;
 
+  if (!res.ok) {
+    throw new Error(body.detail || body.error || 'Request failed.');
+  }
+
+  return body;
 }
