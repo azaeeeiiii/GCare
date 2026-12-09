@@ -1,0 +1,10 @@
+{
+  "name": "GCare",
+  "short_name": "GCare",
+  "description": "GCare - Community Reports, Alerts, and Volunteer Activities",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2e7d32"
+}
