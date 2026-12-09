@@ -9,7 +9,7 @@ import { useAlerts, ALERT_LEVELS } from '../lib/alerts';
 import { useNews } from '../lib/news';
 import { eventOf, useSignups } from '../lib/volunteer';
 import { getMyVerification } from '../lib/verification';
-import { useNotificationPrefs } from '../lib/notificationPrefs';
+import { useNotificationPrefs } from '../lib/NotificationPrefs.js';
 import { ArrowLeft, btn, useDialog, useGoBack } from './ui';
 
 // How recent a community report (new or resolved) must be to show in the bell,
